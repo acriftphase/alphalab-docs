@@ -9,7 +9,7 @@
 
 ## Technical Guides
 
-- [QueryGate GitHub Actions PR Guard](https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html)
+- [QueryGate GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.0`)](https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html) — GitHub Action repo: https://github.com/acriftphase/querygate-action
 - [QueryGate vs Squawk & MigrationPilot 20-Case Benchmark](https://acriftphase.github.io/alphalab-docs/querygate/querygate-vs-static-sql-linters.html)
 - [PostgreSQL ALTER COLUMN Rewrite Locks & 2.03x Plan Regressions](https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html)
 - [LedgerPulse Stripe Payout Clearing & QBO/Xero/IIF Export](https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-reconciliation-app.html)

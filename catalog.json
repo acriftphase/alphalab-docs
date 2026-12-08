@@ -9,6 +9,8 @@
       "slug": "querygate",
       "official_mcp_registry_id": "io.github.acriftphase/querygate",
       "marketplace_url": "https://mcpize.com/mcp/querygate",
+      "github_action_url": "https://github.com/acriftphase/querygate-action",
+      "github_action_release": "v0.2.0",
       "mcp_streamable_http_url": "https://querygate.mcpize.run",
       "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
       "credentials_required_by_target_system": "None (zero production DB credentials accepted)",

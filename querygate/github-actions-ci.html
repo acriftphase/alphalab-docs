@@ -20,14 +20,20 @@
     </div>
   </nav>
   <main class="wrap">
-    <h1>QueryGate GitHub Actions PR Guard</h1>
+    <h1>QueryGate GitHub Actions PR Guard (<code>acriftphase/querygate-action@v0.2.0</code>)</h1>
     <p class="sub">Zero production database credentials required. Automatically verifies changed Supabase, Prisma, Drizzle, Alembic, and raw SQL migrations on Pull Requests.</p>
 
-    <h2>Workflow Snippet (<code>.github/workflows/querygate.yml</code>)</h2>
-    <pre><code>name: QueryGate Migration Safety
+    <p>
+      <a class="btn" href="https://github.com/acriftphase/querygate-action?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_repo">View Action on GitHub (v0.2.0)</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_key">Get Free API Key (100 calls/mo)</a>
+    </p>
+
+    <h2>Standard Multi-Framework Workflow (<code>.github/workflows/querygate.yml</code>)</h2>
+    <pre><code># Security: Always use pull_request (never pull_request_target with untrusted PR checkout).
+name: QueryGate Migration Safety
 on:
   pull_request:
-    paths: ["supabase/migrations/**/*.sql", "prisma/migrations/**/*.sql", "drizzle/**/*.sql", "migrations/**/*.sql"]
+    paths: ["supabase/migrations/**/*.sql", "prisma/migrations/**/*.sql", "drizzle/**/*.sql", "db/migrations/**/*.sql", "migrations/**/*.sql", "schema.sql"]
 permissions:
   contents: read
   pull-requests: write
@@ -45,11 +51,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
 
-    <h2>Pricing Tiers</h2>
+    <h2>Stack Presets (Supabase, Prisma, Drizzle, Postgres SQL + EXPLAIN)</h2>
     <ul>
+      <li><strong>Supabase:</strong> <code>migration-paths: "supabase/migrations/**/*.sql"</code> + <code>schema-file: "supabase/schema.sql"</code> (<a href="https://github.com/acriftphase/querygate-action/blob/main/examples/supabase.yml">supabase.yml</a>)</li>
+      <li><strong>Prisma:</strong> <code>migration-paths: "prisma/migrations/**/*.sql"</code> (<a href="https://github.com/acriftphase/querygate-action/blob/main/examples/prisma.yml">prisma.yml</a>)</li>
+      <li><strong>Drizzle:</strong> <code>migration-paths: "drizzle/**/*.sql"</code> (<a href="https://github.com/acriftphase/querygate-action/blob/main/examples/drizzle.yml">drizzle.yml</a>)</li>
+      <li><strong>Conventional PostgreSQL + EXPLAIN:</strong> <code>queries-file: "queries.sql"</code> compares BEFORE vs AFTER query plans (<a href="https://github.com/acriftphase/querygate-action/blob/main/examples/postgres-sql.yml">postgres-sql.yml</a>)</li>
+    </ul>
+
+    <h2>Fork Pull Request Security &amp; Pricing</h2>
+    <ul>
+      <li><strong>Minimum Permissions:</strong> <code>contents: read</code> (plus <code>pull-requests: write</code> if PR comments are enabled). Untrusted fork PRs without <code>MCPIZE_API_KEY</code> skip gracefully (<code>verdict=SKIPPED</code>).</li>
       <li><strong>Free:</strong> <code>$0/month</code> — 100 verification calls/mo via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_free">MCPize</a>.</li>
-      <li><strong>Pro / Developer:</strong> <code>$29/month</code> — 2,500 calls/mo across private repo PRs &amp; AI coding agents.</li>
-      <li><strong>Team:</strong> <code>$49/month</code> currently live on MCPize (`10,000` calls/mo).</li>
+      <li><strong>Pro:</strong> <code>$29/month</code> — 2,500 calls/mo across private repo PRs &amp; AI coding agents.</li>
+      <li><strong>Team:</strong> <code>$49/month</code> — 10,000 calls/mo.</li>
     </ul>
 
     <footer>
