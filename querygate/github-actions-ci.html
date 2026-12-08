@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QueryGate GitHub Actions CI PR Guard — Supabase, Prisma, Drizzle &amp; Postgres</title>
+  <meta name="description" content="Zero-credential GitHub Action verifying PostgreSQL migrations for pg_locks, relfilenode rewrites, and EXPLAIN plan regressions on Pull Requests." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate Overview</a>
+        <a href="querygate-vs-static-sql-linters.html">vs Squawk &amp; MigrationPilot</a>
+        <a href="postgresql-alter-column-type-rewrite-locks.html">Rewrite Locks Guide</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>QueryGate GitHub Actions PR Guard</h1>
+    <p class="sub">Zero production database credentials required. Automatically verifies changed Supabase, Prisma, Drizzle, Alembic, and raw SQL migrations on Pull Requests.</p>
+
+    <h2>Workflow Snippet (<code>.github/workflows/querygate.yml</code>)</h2>
+    <pre><code>name: QueryGate Migration Safety
+on:
+  pull_request:
+    paths: ["supabase/migrations/**/*.sql", "prisma/migrations/**/*.sql", "drizzle/**/*.sql", "migrations/**/*.sql"]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: acriftphase/querygate-action@v0.2.0
+        with:
+          api-key: ${{ secrets.MCPIZE_API_KEY }}
+          schema-file: schema.sql
+          fail-on: high
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+    <h2>Pricing Tiers</h2>
+    <ul>
+      <li><strong>Free:</strong> <code>$0/month</code> — 100 verification calls/mo via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_free">MCPize</a>.</li>
+      <li><strong>Pro / Developer:</strong> <code>$29/month</code> — 2,500 calls/mo across private repo PRs &amp; AI coding agents.</li>
+      <li><strong>Team:</strong> <code>$49/month</code> currently live on MCPize (`10,000` calls/mo).</li>
+    </ul>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

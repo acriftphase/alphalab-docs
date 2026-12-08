@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LedgerPulse for Stripe — Payout Clearing, Dispute Fees &amp; QBO/Xero/IIF Export</title>
+  <meta name="description" content="Read-only Stripe payout clearing and QBO CSV, Xero CSV, and QuickBooks Desktop IIF journal export without per-sync transaction caps." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse Overview</a>
+        <a href="stripe-payout-reconciliation-dispute-fees-month-end.html">Dispute &amp; Cutoff Guide</a>
+        <a href="ledgerpulse-vs-spreadsheet-reconciliation.html">vs Spreadsheets</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>LedgerPulse Stripe Payout Clearing &amp; Accounting Exports</h1>
+    <p class="sub">Read-only Stripe Balance Transaction decomposition with formula-safe <strong>QuickBooks Online CSV</strong>, <strong>Xero Manual Journal CSV</strong>, and <strong>QuickBooks Desktop <code>.iif</code></strong> exports — zero bank logins required.</p>
+
+    <h2>Granular Read-Only Permissions</h2>
+    <ul>
+      <li><code>balance_read</code> — inspect settled vs pending balances across month-end cutoffs</li>
+      <li><code>payout_read</code> — match net payout settlements cleanly</li>
+      <li><code>balance_transaction_source_read</code> — decompose charges, processing fees, $15 dispute fees, FX conversions, and rolling reserves using ISO-4217 <code>Decimal</code> math</li>
+    </ul>
+
+    <div class="notice">
+      <strong>Read-Only Disclaimer:</strong> Computational export tool only (AlphaLab / Rift Phase) — not accounting, tax, or CPA audit advice. Verify default account codes before importing QBO CSV, Xero CSV, or QuickBooks Desktop <code>.iif</code> journals.
+    </div>
+
+    <p><a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=lp_stripe_page">Try Free (50 calls/mo) on MCPize</a></p>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>
