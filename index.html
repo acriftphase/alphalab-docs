@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AlphaLab Docs — Deterministic Developer &amp; Finance Utilities (Rift Phase)</title>
+  <meta name="description" content="Official public documentation, setup guides, and technical deep-dives for QueryGate (PostgreSQL migration & EXPLAIN safety) and LedgerPulse (deterministic Stripe payout reconciliation)." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="https://acriftphase.github.io/alphalab-docs/">AlphaLab Docs <span style="color:#93a1b1;font-weight:400;">by Rift Phase</span></a>
+      <div class="links">
+        <a href="querygate/index.html">QueryGate</a>
+        <a href="ledgerpulse/index.html">LedgerPulse</a>
+        <a href="legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Deterministic Verification Tools for PostgreSQL &amp; Stripe Reconciliation</h1>
+    <p class="sub">Zero-credential, read-only utilities built by AlphaLab (a product division of Rift Phase). Hosted on MCPize with free developer tiers.</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>QueryGate</h2>
+        <p>Empirical PostgreSQL migration lock, physical <code>relfilenode</code> table-rewrite, and <code>EXPLAIN (FORMAT JSON)</code> plan-regression verification — inside an isolated ephemeral sandbox without production DB credentials.</p>
+        <p><strong>Free tier:</strong> 100 calls/mo &middot; <strong>Pro:</strong> $29/mo &middot; <strong>Team:</strong> $49/mo</p>
+        <p>
+          <a class="btn" href="querygate/index.html">Read Docs &amp; Setup</a>
+          <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=home_card">Try on MCPize</a>
+        </p>
+        <ul>
+          <li><a href="querygate/postgresql-alter-column-type-rewrite-locks.html">Tutorial: PostgreSQL ALTER COLUMN Rewrite Locks &amp; 2.03x Plan Regressions</a></li>
+          <li><a href="querygate/querygate-vs-static-sql-linters.html">Comparison: Static SQL Linters vs Empirical Sandbox Execution</a></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>LedgerPulse</h2>
+        <p>Stateless, ISO-4217 exact <code>Decimal</code> Stripe payout reconciliation, $15 dispute-fee clearing, month-end cutoff alignment, duplicate retry checks, and formula-safe QBO/Xero journals — with zero bank or Stripe API logins required.</p>
+        <p><strong>Free tier:</strong> 50 calls/mo &middot; <strong>Pro:</strong> $29/mo &middot; <strong>Team:</strong> $79/mo</p>
+        <p>
+          <a class="btn" href="ledgerpulse/index.html">Read Docs &amp; Setup</a>
+          <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=home_card">Try on MCPize</a>
+        </p>
+        <ul>
+          <li><a href="ledgerpulse/stripe-payout-reconciliation-dispute-fees-month-end.html">Tutorial: Fixing Stripe Dispute Fees, Month-End Cutoffs &amp; Float Drift</a></li>
+          <li><a href="ledgerpulse/ledgerpulse-vs-spreadsheet-reconciliation.html">Comparison: Exact Decimal Clearing vs Manual Spreadsheets</a></li>
+        </ul>
+      </section>
+    </div>
+
+    <footer>
+      <p>AlphaLab operates as a commercial software division of Rift Phase (New Jersey, USA). Read <a href="legal/index.html">Terms, Privacy &amp; Product Disclaimers</a> before production use.</p>
+    </footer>
+  </main>
+</body>
+</html>

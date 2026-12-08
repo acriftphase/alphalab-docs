@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LedgerPulse vs Manual Spreadsheets &amp; Float Math — Comparison</title>
+  <meta name="description" content="Comparison of pure ISO-4217 Decimal Stripe payout clearing versus manual spreadsheet reconciliation and IEEE-754 floating-point scripts." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse Overview</a>
+        <a href="stripe-payout-reconciliation-dispute-fees-month-end.html">Payout &amp; Cutoff Guide</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Deterministic Decimal Clearing vs Manual Spreadsheets</h1>
+    <table>
+      <thead>
+        <tr><th>Close Dimension</th><th>Ad-Hoc Spreadsheets / Float Scripts</th><th>LedgerPulse (ISO-4217 Decimal)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Precision</td><td>IEEE-754 float drift across FX &amp; cents/JPY zero-decimal splits</td><td>Exact minor-unit <code>Decimal</code> (`ROUND_HALF_UP`), floats rejected</td></tr>
+        <tr><td>Credentials Required</td><td>Often requires manual exports or third-party bank OAuth</td><td>Stateless JSON/CSV upload only (zero Stripe keys or bank logins)</td></tr>
+        <tr><td>Dispute Fees &amp; Reserves</td><td>Frequent sign errors on <code>amount=0, fee=1500</code></td><td>Decomposed explicitly across charges, fees, disputes, reserves, FX</td></tr>
+        <tr><td>QBO / Xero CSV Output</td><td>Manual formatting; vulnerable to cell formulas</td><td>Balanced debits/credits + formula-neutralized CSV export</td></tr>
+      </tbody>
+    </table>
+    <p>In our internal 20-case synthetic Stripe payout benchmark comparing LedgerPulse against an IEEE-754 float/naive baseline (zero live merchant data used), LedgerPulse scored <strong>20/20 (100.0%)</strong> versus <strong>4/20 (20.0%)</strong>.</p>
+    <p><a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=lp_comparison">Get Free API Key (50 calls/mo)</a></p>
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

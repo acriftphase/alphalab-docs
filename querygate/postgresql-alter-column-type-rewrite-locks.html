@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why Static PostgreSQL Migration Linters Miss 2.03x Plan Regressions &amp; Rewrite Locks</title>
+  <meta name="description" content="Reproducible PostgreSQL case study: how DROP INDEX CONCURRENTLY and ALTER COLUMN TYPE slip past static SQL linters, and how empirical relfilenode and EXPLAIN diffing catches them." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate Overview</a>
+        <a href="querygate-vs-static-sql-linters.html">vs Static Linters</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Why Static Migration Linters Miss 2.03x Query Plan Regressions (And How Empirical Postgres Execution Catches Them)</h1>
+    <p class="sub">Case study covering <code>DROP INDEX CONCURRENTLY</code> regressions, physical <code>relfilenode</code> table rewrites, and zero-downtime expand-and-contract DDL.</p>
+
+    <h2>Failure Case 1: Clean Static Lint, 2.03x Query Regression</h2>
+    <p>Consider a migration generated to clean up an older index:</p>
+    <pre><code>SET lock_timeout = '2s';
+DROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;</code></pre>
+    <p>Static AST linters check two heuristics: it uses <code>CONCURRENTLY</code> and sets <code>lock_timeout</code>. Syntax passes. Yet when tested against a synthetic 12,000-row table running <code>SELECT id FROM orders WHERE status = 'paid';</code>, PostgreSQL shifts from an <code>Index Scan</code> (<code>total_cost: 104.66</code>) to a <code>Seq Scan</code> (<code>total_cost: 212.00</code>, a <strong>2.03x cost spike</strong>).</p>
+
+    <h2>Failure Case 2: Proving Physical Rewrites via <code>pg_class.relfilenode</code></h2>
+    <p>Changing an integer column width looks harmless in diffs:</p>
+    <pre><code>ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;</code></pre>
+    <p>Running this inside an isolated ephemeral PostgreSQL instance lets tooling query system catalogs directly rather than guessing from rule tables:</p>
+    <ul>
+      <li><strong>Locks Observed (<code>pg_locks</code>):</strong> <code>ACCESS EXCLUSIVE</code> acquired on both <code>orders</code> and <code>orders_pkey</code>.</li>
+      <li><strong>Rewrite Proven (<code>pg_class.relfilenode</code>):</strong> Physical filenode shifts (<code>16414 -> 16421</code>), proving every heap tuple was rewritten under lock.</li>
+    </ul>
+    <p><strong>Expand-and-contract alternative:</strong> Add nullable <code>customer_id_v2 BIGINT</code>, backfill in throttled batches, add <code>CHECK (customer_id_v2 IS NOT NULL) NOT VALID</code>, run <code>VALIDATE CONSTRAINT</code> without blocking reads/writes, and swap columns under explicit short <code>lock_timeout</code>.</p>
+
+    <div class="notice">
+      <strong>Disclosure &amp; Reproducible Test:</strong> Built by AlphaLab (Rift Phase). Test your own schema + workload queries for free (100 calls/month, no production DB credentials needed) via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=pg_rewrite_tutorial">QueryGate on MCPize</a> or inspect <a href="querygate-vs-static-sql-linters.html">our benchmark methodology and limitations</a>.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

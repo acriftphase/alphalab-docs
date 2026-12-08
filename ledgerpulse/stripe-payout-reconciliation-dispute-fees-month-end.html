@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why AI Agents &amp; Spreadsheets Break on Stripe Dispute Fees and Month-End Cutoffs</title>
+  <meta name="description" content="Technical walkthrough of three recurring Stripe payout reconciliation bugs: $15 dispute fees (amount=0, fee=1500), created vs available_on month-end cutoffs, and CSV formula injection." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse Overview</a>
+        <a href="ledgerpulse-vs-spreadsheet-reconciliation.html">vs Spreadsheets</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Fixing Stripe Dispute Fees, Month-End Clearing Cutoffs &amp; Float Drift</h1>
+    <p class="sub">Three concrete bugs that break month-end Stripe close scripts — and how exact ISO-4217 <code>Decimal</code> clearing eliminates them.</p>
+
+    <h2>1. The $15 Dispute Fee Edge Case</h2>
+    <p>When Stripe records an adjustment/dispute fee standalone, balance transaction exports represent it with zero gross amount and positive fee:</p>
+    <pre><code>{"id": "txn_disp_fee", "type": "adjustment", "amount": 0, "fee": 1500, "net": -1500, "currency": "usd"}</code></pre>
+    <p>Naive aggregation scripts that add <code>amount</code> to fee expenses or invert signs indiscriminately double-count the $15 fee or throw an unexplained $15/$30 bank variance.</p>
+
+    <h2>2. Month-End <code>created</code> vs <code>available_on</code> Cutoffs</h2>
+    <p>A charge captured at <code>2026-11-30T23:10:00Z</code> lands in November sales, yet its settlement batch hits <code>available_on: 2026-12-02</code>. Exact clearing separates in-transit month-end accruals from actual orphan discrepancies.</p>
+
+    <h2>3. Spreadsheet CSV Formula Injection</h2>
+    <p>Merchant-facing descriptions exported straight into QuickBooks/Xero CSV imports can start with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, or <code>|</code>. Sanitizing text cells deterministically prevents formula evaluation in Excel or Google Sheets.</p>
+
+    <div class="notice">
+      <strong>Try LedgerPulse Free:</strong> Paste exported Stripe Balance Transactions (no API keys or bank logins needed) into <a href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=lp_cutoff_tutorial">LedgerPulse on MCPize</a> (50 free calls/month). Read-only computational aid; review journal codes prior to posting.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

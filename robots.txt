@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://acriftphase.github.io/alphalab-docs/sitemap.xml

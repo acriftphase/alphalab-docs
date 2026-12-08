@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Terms, Privacy &amp; Product Disclaimers — AlphaLab (Rift Phase)</title>
+  <meta name="description" content="Public terms summary, privacy notice, acceptable use rules, and product disclaimers for AlphaLab tools operated by Rift Phase." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="../querygate/index.html">QueryGate</a>
+        <a href="../ledgerpulse/index.html">LedgerPulse</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Public Legal, Privacy &amp; Disclaimer Summary (Draft v0.1)</h1>
+    <p class="sub"><strong>Operator:</strong> Rift Phase (New Jersey, USA), operating its <strong>AlphaLab</strong> commercial division.</p>
+
+    <h2>1. Acceptable Use &amp; Prohibited Credentials</h2>
+    <p>Do not submit production database credentials, banking logins, Stripe live secret keys, private cryptographic keys, healthcare PHI, or payment card PAN/CVV numbers to QueryGate or LedgerPulse. Both products are stateless advisory tools designed exclusively for synthetic schemas or sanitized snapshot exports.</p>
+
+    <h2>2. Data Processing &amp; Zero Model Training</h2>
+    <p>Application containers process submitted tool arguments transiently in memory (and disposable per-request container tmpfs inside QueryGate's sandbox) with local invocation telemetry disabled in hosted mode. AlphaLab does not retain submitted customer SQL or financial exports in an AlphaLab database and does not use customer inputs to train AI models. Platform routing, authentication, and subscription billing are handled by MCPize (<a href="https://mcpize.com/privacy">mcpize.com/privacy</a>) and Stripe.</p>
+
+    <h2>3. Product-Specific Disclaimers</h2>
+    <ul>
+      <li><strong>QueryGate:</strong> Advisory database migration analysis only. Never connects to production databases; synthetic statistics differ from production data distribution; verify DDL before applying to production.</li>
+      <li><strong>LedgerPulse:</strong> Read-only computational reconciliation only. Not accounting, tax, legal, or CPA audit advice. Verify default account codes before posting journals.</li>
+    </ul>
+
+    <h2>4. Limitation of Liability &amp; Contact</h2>
+    <p>Services are provided "AS IS" and "AS AVAILABLE" subject to MCPize Terms (<a href="https://mcpize.com/terms">mcpize.com/terms</a>). Billing/cancellation requests for MCPize subscriptions are managed via your MCPize account dashboard.</p>
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; New Jersey, USA</p>
+    </footer>
+  </main>
+</body>
+</html>

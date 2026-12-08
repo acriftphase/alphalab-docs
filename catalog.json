@@ -1,0 +1,49 @@
+{
+  "publisher": "Rift Phase (AlphaLab division)",
+  "updated": "2026-12-08",
+  "documentation_base_url": "https://acriftphase.github.io/alphalab-docs/",
+  "legal_summary_url": "https://acriftphase.github.io/alphalab-docs/legal/index.html",
+  "products": [
+    {
+      "name": "QueryGate",
+      "slug": "querygate",
+      "official_mcp_registry_id": "io.github.acriftphase/querygate",
+      "marketplace_url": "https://mcpize.com/mcp/querygate",
+      "mcp_streamable_http_url": "https://querygate.mcpize.run",
+      "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
+      "credentials_required_by_target_system": "None (zero production DB credentials accepted)",
+      "pricing_usd_per_month": [
+        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 100},
+        {"tier": "Pro", "price_usd": 29, "quota_calls_per_month": 2500},
+        {"tier": "Team", "price_usd": 49, "quota_calls_per_month": 10000}
+      ],
+      "tools": [
+        "check_migration_safety",
+        "analyze_query_plan",
+        "compare_query_plans",
+        "validate_database_indexes"
+      ]
+    },
+    {
+      "name": "LedgerPulse",
+      "slug": "ledgerpulse",
+      "official_mcp_registry_id": "io.github.acriftphase/ledgerpulse",
+      "marketplace_url": "https://mcpize.com/mcp/ledgerpulse",
+      "mcp_streamable_http_url": "https://ledgerpulse.mcpize.run",
+      "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
+      "credentials_required_by_target_system": "None (accepts exported JSON/CSV snapshots; zero Stripe secret keys or bank logins)",
+      "pricing_usd_per_month": [
+        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 50},
+        {"tier": "Pro", "price_usd": 29, "quota_calls_per_month": 1500},
+        {"tier": "Team", "price_usd": 79, "quota_calls_per_month": 10000}
+      ],
+      "tools": [
+        "reconcile_stripe_payout",
+        "match_transactions_to_settlement",
+        "detect_duplicate_transactions",
+        "explain_payout_discrepancy",
+        "generate_reconciliation_report"
+      ]
+    }
+  ]
+}

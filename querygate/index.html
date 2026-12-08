@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QueryGate Documentation — Empirical PostgreSQL Migration &amp; EXPLAIN Verification</title>
+  <meta name="description" content="Quickstart guide for QueryGate: isolated non-superuser PostgreSQL migration lock checks, relfilenode rewrite detection, and before/after EXPLAIN regression diffs." />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "QueryGate",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Cross-platform (MCP Streamable HTTP)",
+    "url": "https://mcpize.com/mcp/querygate",
+    "identifier": "io.github.acriftphase/querygate",
+    "offers": [
+      {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Pro", "price": "29", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Team", "price": "49", "priceCurrency": "USD"}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate</a>
+        <a href="postgresql-alter-column-type-rewrite-locks.html">Rewrite Locks Guide</a>
+        <a href="querygate-vs-static-sql-linters.html">vs Static Linters</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>QueryGate Documentation</h1>
+    <p class="sub">Zero-credential PostgreSQL migration safety, real <code>pg_locks</code> lock tracing, physical table-rewrite detection, and <code>EXPLAIN (FORMAT JSON)</code> plan diffing.</p>
+
+    <p>
+      <a class="btn" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_docs_hero">Get Free API Key (100 calls/mo)</a>
+      <a class="btn btn-secondary" href="postgresql-alter-column-type-rewrite-locks.html">Read Migration Rewrite Tutorial</a>
+    </p>
+
+    <h2>1-Minute Client Setup</h2>
+    <p>Sign up on <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_setup">MCPize</a> for a free API key (100 calls/month), then install in Claude Code, Cursor, or VS Code:</p>
+    <pre><code>npx mcpize install querygate --client claude-code
+# or --client cursor / --client vscode</code></pre>
+
+    <p>Or paste Streamable HTTP manually into your MCP client config:</p>
+    <pre><code>{
+  "mcpServers": {
+    "querygate": {
+      "type": "http",
+      "url": "https://querygate.mcpize.run",
+      "headers": {
+        "Authorization": "Bearer YOUR_MCPIZE_API_KEY"
+      }
+    }
+  }
+}</code></pre>
+    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/querygate</code></p>
+
+    <h2>Four Read-Only Tools</h2>
+    <table>
+      <thead>
+        <tr><th>Tool Name</th><th>What It Verifies</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>check_migration_safety</code></td><td>Combines PostgreSQL 11–18 AST static checks with ephemeral <code>qg_sandbox</code> execution to trace held <code>pg_locks</code>, detect physical <code>relfilenode</code> table rewrites, and verify workload queries.</td></tr>
+        <tr><td><code>analyze_query_plan</code></td><td>Executes read-only <code>EXPLAIN (FORMAT JSON)</code> against your synthetic schema and surfaces sequential scans, high-cost sorts, or missing index signals.</td></tr>
+        <tr><td><code>compare_query_plans</code></td><td>Captures BEFORE vs AFTER <code>EXPLAIN (FORMAT JSON)</code> metrics across migration DDL to quantify planner cost ratios and dropped indexes.</td></tr>
+        <tr><td><code>validate_database_indexes</code></td><td>Tests candidate <code>CREATE INDEX CONCURRENTLY</code> definitions against synthetic row counts to confirm measured planner cost reduction.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Reproducible CLI Example</h2>
+    <pre><code>npx --yes mcpize run querygate/check_migration_safety '{
+  "migration_sql": "ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;",
+  "baseline_schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, status TEXT, customer_id INT);",
+  "workload_queries": ["SELECT id FROM orders WHERE customer_id = 42;"],
+  "pg_version": 16
+}'</code></pre>
+
+    <h2>Security &amp; Limitations</h2>
+    <div class="notice">
+      <strong>Advisory Tool Only:</strong> QueryGate never connects to production databases and accepts zero production credentials. DDL and queries execute in disposable per-request unprivileged PostgreSQL roles (<code>3s statement_timeout</code>, <code>1.5s lock_timeout</code>) with <code>COPY TO PROGRAM</code>, <code>pg_read_file</code>, <code>DO</code>, and external links blocked at AST parse time. Default synthetic 12k-row statistics approximate production skew unless <code>table_row_estimates</code> is supplied.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LedgerPulse Documentation — Deterministic Stripe Payout Reconciliation</title>
+  <meta name="description" content="Quickstart guide for LedgerPulse: stateless ISO-4217 exact Decimal Stripe payout decomposition, dispute fee clearing, month-end cutoffs, and QBO/Xero journals." />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "LedgerPulse",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Cross-platform (MCP Streamable HTTP)",
+    "url": "https://mcpize.com/mcp/ledgerpulse",
+    "identifier": "io.github.acriftphase/ledgerpulse",
+    "offers": [
+      {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Pro", "price": "29", "priceCurrency": "USD"},
+      {"@type": "Offer", "name": "Team", "price": "79", "priceCurrency": "USD"}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse</a>
+        <a href="stripe-payout-reconciliation-dispute-fees-month-end.html">Payout &amp; Cutoff Guide</a>
+        <a href="ledgerpulse-vs-spreadsheet-reconciliation.html">vs Spreadsheets</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>LedgerPulse Documentation</h1>
+    <p class="sub">Stateless, read-only Stripe Balance Transaction reconciliation using pure ISO-4217 <code>Decimal</code> math — zero banking logins, zero Stripe live secret keys, and zero database persistence.</p>
+
+    <p>
+      <a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=ledgerpulse_docs_hero">Get Free API Key (50 calls/mo)</a>
+      <a class="btn btn-secondary" href="stripe-payout-reconciliation-dispute-fees-month-end.html">Read Dispute &amp; Cutoff Tutorial</a>
+    </p>
+
+    <h2>1-Minute Client Setup</h2>
+    <pre><code>npx mcpize install ledgerpulse --client claude-code
+# or --client cursor / --client vscode</code></pre>
+    <p>Or configure Streamable HTTP manually with your MCPize Bearer token:</p>
+    <pre><code>{
+  "mcpServers": {
+    "ledgerpulse": {
+      "type": "http",
+      "url": "https://ledgerpulse.mcpize.run",
+      "headers": {
+        "Authorization": "Bearer YOUR_MCPIZE_API_KEY"
+      }
+    }
+  }
+}</code></pre>
+    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/ledgerpulse</code></p>
+
+    <h2>Five Deterministic Reconciliation Tools</h2>
+    <table>
+      <thead>
+        <tr><th>Tool Name</th><th>Function</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>reconcile_stripe_payout</code></td><td>Penny-exact decomposition across gross charges, fees, refunds, taxes, $15 dispute fees, chargeback reversals, FX conversion deltas, reserves, and payout reversals.</td></tr>
+        <tr><td><code>match_transactions_to_settlement</code></td><td>Matches internal expected orders against settled Stripe batches in O(N+M) time, flagging month-end timing accruals and orphan events.</td></tr>
+        <tr><td><code>detect_duplicate_transactions</code></td><td>Flags duplicate transaction IDs and same-customer rapid retry charges.</td></tr>
+        <tr><td><code>explain_payout_discrepancy</code></td><td>Constructs a signed bridge from gross expected revenue to net bank deposit, isolating any residual variance without forcing fake plugs.</td></tr>
+        <tr><td><code>generate_reconciliation_report</code></td><td>Generates balanced double-entry journal exports for QBO and Xero with CSV formula injection neutralization.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="notice">
+      <strong>Read-Only Advisory Disclaimer:</strong> LedgerPulse performs computational reconciliation on exported Stripe JSON/CSV snapshots. It does not accept bank credentials or Stripe secret keys, does not store customer snapshots, and does not constitute CPA, accounting, tax, or audit advice. Always review default clearing account codes (1010/4000/5100) before posting journals.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>
