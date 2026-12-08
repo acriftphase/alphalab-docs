@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catch Blocking PostgreSQL Locks in Supabase, Prisma &amp; Drizzle Migrations (GitHub Actions)</title>
+  <meta name="description" content="Verify Supabase, Prisma, and Drizzle PostgreSQL migrations in GitHub Actions for ACCESS EXCLUSIVE lock queues and relfilenode rewrites without production database credentials." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate Overview</a>
+        <a href="github-actions-ci.html">GitHub Action v0.2.1</a>
+        <a href="querygate-vs-static-sql-linters.html">vs Squawk &amp; MigrationPilot</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Catch Blocking PostgreSQL Locks in Supabase, Prisma &amp; Drizzle CI</h1>
+    <p class="sub">Prisma, Drizzle, and Supabase CLI generate valid SQL that can still lock production tables or rewrite heap files on deploy. Verify every Pull Request empirically with zero production DB credentials.</p>
+
+    <p>
+      <a class="btn" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install from GitHub Marketplace</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=orm_ci_guide">Get Free Key (100 calls/mo)</a>
+    </p>
+
+    <h2>Why ORM-Generated Migrations Still Cause Outages</h2>
+    <p><code>prisma migrate dev</code>, <code>drizzle-kit generate</code>, and <code>supabase db diff</code> verify syntax—not lock queues. Common production breakers include:</p>
+    <ul>
+      <li><strong><code>ALTER TABLE ... ALTER COLUMN TYPE</code>:</strong> Acquires <code>ACCESS EXCLUSIVE</code> and forces a physical heap rewrite (<code>pg_class.relfilenode</code> changes), blocking reads and writes across the entire table.</li>
+      <li><strong><code>CREATE INDEX</code> without <code>CONCURRENTLY</code>:</strong> Holds <code>SHARE</code> lock across the whole build, stalling inserts/updates/deletes.</li>
+      <li><strong>Unbounded DDL without <code>SET lock_timeout</code>:</strong> Queues behind a single slow analytics query, piling every incoming app read/write behind it.</li>
+    </ul>
+
+    <h2>Copy-Paste Workflows by Stack</h2>
+    <p>Store your free or Pro MCPize key as <code>MCPIZE_API_KEY</code> in GitHub Actions secrets, then pick your stack:</p>
+    <pre><code># .github/workflows/querygate.yml (auto-detects Supabase, Prisma, Drizzle, Alembic &amp; db/migrations)
+name: QueryGate Migration Safety
+on:
+  pull_request:
+    paths: ["supabase/migrations/**/*.sql", "prisma/migrations/**/*.sql", "drizzle/**/*.sql"]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: acriftphase/querygate-action@v0.2.1
+        with:
+          api-key: ${{ secrets.MCPIZE_API_KEY }}
+          # Optional overrides:
+          # migration-paths: "prisma/migrations/**/*.sql"
+          # schema-file: "supabase/schema.sql"
+          fail-on: high
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+    <div class="notice">
+      <strong>Security &amp; Fork Safety:</strong> Standard <code>pull_request</code> runs automatically withhold <code>MCPIZE_API_KEY</code> on external forks; QueryGate skips cleanly (<code>verdict=SKIPPED</code>) without exposing secrets. Never pass production database URLs or use <code>pull_request_target</code> with untrusted checkouts.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

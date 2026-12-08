@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Convert Stripe Payouts to Balanced QuickBooks Desktop (.iif), QBO &amp; Xero Journals</title>
+  <meta name="description" content="Reconcile Stripe payout balance_transactions with ISO-4217 Decimal math—splitting charges, processing fees, refunds, $15 dispute fees, and FX deltas into QuickBooks Desktop .iif, QBO CSV, and Xero CSV." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse Overview</a>
+        <a href="stripe-payout-reconciliation-dispute-fees-month-end.html">Dispute &amp; Cutoff Guide</a>
+        <a href="ledgerpulse-vs-spreadsheet-reconciliation.html">vs Spreadsheets</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Convert Stripe Payouts to Balanced QuickBooks Desktop (<code>.iif</code>), QBO &amp; Xero Journals</h1>
+    <p class="sub">Zero banking credentials and zero floating-point rounding drift. Generate balanced double-entry journals directly from Stripe Balance Transaction JSON or CSV exports.</p>
+
+    <p>
+      <a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=qbd_iif_guide">Start Free (50 payouts/mo)</a>
+      <a class="btn btn-secondary" href="stripe-reconciliation-app.html">View Permissions &amp; Pricing</a>
+    </p>
+
+    <h2>Why QuickBooks Desktop <code>.iif</code> &amp; CSV Payout Imports Break</h2>
+    <ul>
+      <li><strong>Dispute &amp; chargeback fees (`$15`)</strong> arrive as negative balance adjustments that break gross-to-bank deposit totals unless separated cleanly.</li>
+      <li><strong>Unbalanced <code>TRNS</code> / <code>SPL</code> rows</strong> fail QuickBooks Desktop import silently or require manual journal cleanup when sums drift by <code>$0.01</code>.</li>
+      <li><strong>Formula injection in memo fields:</strong> Untrusted Stripe customer descriptions starting with <code>=</code>, <code>+</code>, <code>-</code>, or <code>@</code> can trigger spreadsheet formulas unless explicitly neutralized.</li>
+    </ul>
+
+    <h2>Reproducible MCP CLI Example (QuickBooks Desktop <code>.iif</code> + QBO + Xero)</h2>
+    <pre><code>npx --yes mcpize run ledgerpulse/generate_reconciliation_report '{
+  "payout_id": "po_month_end_01",
+  "expected_payout_amount": "81.80",
+  "export_format": "all",
+  "transactions": [
+    {"id": "txn_1", "type": "charge", "amount": 10000, "fee": 320, "net": 9680, "currency": "usd"},
+    {"id": "txn_2", "type": "adjustment", "amount": 0, "fee": 1500, "net": -1500, "currency": "usd"}
+  ]
+}'</code></pre>
+    <p>Output includes verified penny-exact <code>computed_net_payout: "81.80"</code>, zero-sum <code>!TRNS</code>/<code>!SPL</code>/<code>!ENDTRNS</code> QuickBooks Desktop <code>.iif</code> lines, QBO Journal CSV, and Xero Manual Journal CSV.</p>
+
+    <h2>Pricing (MCPize)</h2>
+    <ul>
+      <li><strong>Free:</strong> <code>$0/month</code> — 50 reconciliation calls/month</li>
+      <li><strong>Pro:</strong> <code>$29/month</code> — 1,500 calls/month</li>
+      <li><strong>Team:</strong> <code>$79/month</code> — 10,000 calls/month</li>
+    </ul>
+
+    <div class="notice">
+      <strong>Read-Only Advisory Disclaimer:</strong> Computational reconciliation tool only (AlphaLab / Rift Phase) — not accounting, tax, or CPA audit advice. Verify default account codes (<code>1010</code>/<code>4000</code>/<code>5100</code>) against your chart of accounts before importing.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

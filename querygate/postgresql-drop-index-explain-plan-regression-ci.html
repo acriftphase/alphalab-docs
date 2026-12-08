@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD</title>
+  <meta name="description" content="Static SQL linters pass DROP INDEX CONCURRENTLY with zero warnings even when hot application queries flip to full Sequential Scans. Learn how to diff EXPLAIN (FORMAT JSON) plans automatically on PRs." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate Overview</a>
+        <a href="github-actions-ci.html">GitHub Action v0.2.1</a>
+        <a href="querygate-vs-static-sql-linters.html">20-Case Benchmark</a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Detect Silent PostgreSQL Query Plan Regressions After <code>DROP INDEX</code> in CI/CD</h1>
+    <p class="sub">Static AST SQL linters inspect DDL syntax in isolation—they cannot see when dropping an index breaks a critical application <code>SELECT</code> plan.</p>
+
+    <p>
+      <a class="btn" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=explain_regression_ci">Try Free (100 calls/mo)</a>
+      <a class="btn btn-secondary" href="https://github.com/acriftphase/querygate-action">GitHub Action Repo</a>
+    </p>
+
+    <h2>The Blind Spot in Static Linters</h2>
+    <p>In our <a href="querygate-vs-static-sql-linters.html">20-case head-to-head benchmark</a>, both Squawk <code>2.75.0</code> and MigrationPilot <code>1.6.4</code> passed Category C migrations containing <code>DROP INDEX CONCURRENTLY</code> because the DDL acquires only a low lock mode. Yet in PostgreSQL, removing an index still in use by hot checkout or tenant queries flips <code>Index Scan</code> to <code>Seq Scan</code> immediately on deploy.</p>
+
+    <h2>How Before/After <code>EXPLAIN (FORMAT JSON)</code> Diffing Works in CI</h2>
+    <ol>
+      <li>Add a small <code>queries.sql</code> file with your critical read-only workload <code>SELECT</code> statements.</li>
+      <li>Pass <code>queries-file: "queries.sql"</code> and <code>schema-file: "schema.sql"</code> to <code>acriftphase/querygate-action@v0.2.1</code>.</li>
+      <li>QueryGate executes <code>EXPLAIN (FORMAT JSON)</code> on synthetic 12k-row baseline statistics <em>before</em> and <em>after</em> your migration inside an isolated sandbox and flags cost regressions (&ge; <code>1.5x</code>).</li>
+    </ol>
+
+    <pre><code>- uses: acriftphase/querygate-action@v0.2.1
+  with:
+    api-key: ${{ secrets.MCPIZE_API_KEY }}
+    schema-file: schema.sql
+    queries-file: queries.sql
+    pg-version: "17"
+    fail-on: high
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+    <div class="notice">
+      <strong>Synthetic Stats Advisory:</strong> Sandbox tables seed synthetic distributions (or optional <code>table_row_estimates</code> via MCP); always validate critical high-skew production workloads alongside staging data.
+    </div>
+
+    <footer>
+      <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
+    </footer>
+  </main>
+</body>
+</html>

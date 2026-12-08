@@ -10,9 +10,12 @@
 ## Technical Guides
 
 - [QueryGate GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.1`)](https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html) — GitHub Action repo: https://github.com/acriftphase/querygate-action
+- [Catch Blocking PostgreSQL Locks in Supabase, Prisma & Drizzle CI](https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migration-ci-safety.html)
+- [Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD](https://acriftphase.github.io/alphalab-docs/querygate/postgresql-drop-index-explain-plan-regression-ci.html)
 - [QueryGate vs Squawk & MigrationPilot 20-Case Benchmark](https://acriftphase.github.io/alphalab-docs/querygate/querygate-vs-static-sql-linters.html)
 - [PostgreSQL ALTER COLUMN Rewrite Locks & 2.03x Plan Regressions](https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html)
 - [LedgerPulse Stripe Payout Clearing & QBO/Xero/IIF Export](https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-reconciliation-app.html)
+- [Convert Stripe Payouts to Balanced QuickBooks Desktop (.iif), QBO & Xero Journals](https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-quickbooks-desktop-iif-payout-export.html)
 - [Stripe Dispute Fees, Month-End Clearing Cutoffs & Float Drift](https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-payout-reconciliation-dispute-fees-month-end.html)
 - [Deterministic Decimal Clearing vs Manual Spreadsheets](https://acriftphase.github.io/alphalab-docs/ledgerpulse/ledgerpulse-vs-spreadsheet-reconciliation.html)
 
