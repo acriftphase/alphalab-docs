@@ -9,6 +9,7 @@
       "slug": "querygate",
       "official_mcp_registry_id": "io.github.acriftphase/querygate",
       "marketplace_url": "https://mcpize.com/mcp/querygate",
+      "github_marketplace_url": "https://github.com/marketplace/actions/querygate-postgresql-pr-guard",
       "github_action_url": "https://github.com/acriftphase/querygate-action",
       "github_action_release": "v0.2.1",
       "mcp_streamable_http_url": "https://querygate.mcpize.run",
