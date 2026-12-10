@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LedgerPulse vs Heavy Accounting Sync Tools (Synder, A2X) — Flat-Rate Stripe Clearing</title>
+  <meta name="description" content="Compare stateless, flat-rate Stripe payout journal reconciliation (LedgerPulse) against automated full-sync suites when you only need clean month-end payout journals without OAuth sprawl." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse</a>
+        <a href="reconciler.html">Free Reconciler</a>
+        <a href="stripe-payout-doesnt-match-quickbooks.html">Mismatch Guide</a>
+        <a href="synder-a2x-alternative-stripe-journal-csv.html"><strong>Comparison</strong></a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Flat-Rate Stripe Payout Journals vs Full Accounting Sync Suites</h1>
+    <p class="sub">When you do not want every individual transaction synced into QuickBooks — just penny-exact payout summary journals (`$0.00` balance check) with zero stored credentials.</p>
+
+    <h2>Two Different Workflows</h2>
+    <p>Full-sync platforms like Synder and A2X are built for businesses wanting continuous multi-channel live sync, inventory/COGS mapping, and direct OAuth connections into QuickBooks Online or Xero — typically scaled by order volume or connected entities.</p>
+    <p>Many small SaaS companies, agencies, and fractional bookkeepers want the opposite: <strong>keep QuickBooks clean with one balanced summary journal per Stripe payout batch</strong> (supporting QuickBooks Online, Xero, and QuickBooks Desktop <code>.iif</code>), predictable flat pricing, and zero stored bank or accounting credentials.</p>
+
+    <table>
+      <thead><tr><th>Capability</th><th>LedgerPulse</th><th>Full Multi-Channel Sync Suites</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Core Job</strong></td><td>Stateless payout bridge + balanced QBO/Xero/<code>.iif</code> summary journals</td><td>Continuous live invoice/inventory sync via accounting OAuth</td></tr>
+        <tr><td><strong>Credentials Needed</strong></td><td><strong>None</strong> (processes exported Stripe snapshots or read-only Stripe Dashboard context)</td><td>Requires live Stripe + QBO/Xero OAuth connections</td></tr>
+        <tr><td><strong>QuickBooks Desktop (.iif)</strong></td><td>Built-in balanced <code>!TRNS / !SPL / !ENDTRNS</code> generator</td><td>Often cloud-only (QBO/Xero) or separate tiers</td></tr>
+        <tr><td><strong>Pricing Model</strong></td><td>Flat tiers: <strong>Free $0/mo</strong> (50 calls) &middot; <strong>Pro $29/mo</strong> &middot; <strong>Team $79/mo</strong></td><td>Typically volume- or entity-tiered subscriptions</td></tr>
+        <tr><td><strong>AI Agent / MCP Support</strong></td><td>Native MCP + direct Stripe workflow</td><td>Dashboard SaaS UI</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      <a class="btn" href="reconciler.html">Try Free In-Browser Stripe Reconciler</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_compare&amp;utm_medium=guide&amp;utm_campaign=synder_alt">Start Free on MCPize ($0/mo · $29 Pro)</a>
+    </p>
+
+    <footer>
+      <p>AlphaLab (Rift Phase) &middot; Compare features against your actual accounting workflow before purchasing. <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

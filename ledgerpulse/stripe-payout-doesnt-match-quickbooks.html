@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why Your Stripe Payout Doesn't Match QuickBooks (Exact Month-End Fix) — LedgerPulse</title>
+  <meta name="description" content="Fix Stripe deposit mismatches in QuickBooks and Xero caused by processing fees, refunds, $15 dispute fees, FX rounding, and month-end payout cutoffs. Free in-browser reconciler included." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse</a>
+        <a href="reconciler.html"><strong>Free Reconciler</strong></a>
+        <a href="stripe-quickbooks-desktop-iif-payout-export.html">QBO / IIF Export</a>
+        <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Synder &amp; A2X</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Why Your Stripe Payout Doesn't Match QuickBooks (And How to Fix It in 60 Seconds)</h1>
+    <p class="sub">Stop trying to match individual Stripe customer invoices directly against net bank deposits. Use a Stripe Clearing Account bridge so every deposit reconciles to `$0.00`.</p>
+
+    <div class="notice">
+      <strong>Instant Fix:</strong> Export your Stripe Balance Transactions CSV and drop it into our <a href="reconciler.html"><strong>Free In-Browser Stripe Payout Reconciler</strong></a> (100% client-side, zero login) to see the exact penny bridge and download a balanced journal entry.
+    </div>
+
+    <h2>The 5 Causes of Stripe Deposit Mismatches</h2>
+    <ol>
+      <li><strong>Netting processing fees inside payouts:</strong> Stripe subtracts card fees and network assessments before wiring money to checking, so recording gross invoice totals in checking guarantees a bank feed variance.</li>
+      <li><strong>Chargeback principal + the $15.00 dispute fee:</strong> When a customer files a dispute, Stripe immediately debits both the disputed amount and a <code>$15.00</code> dispute fee inside the Balance Transaction ledger (returned later only if won).</li>
+      <li><strong>Refunds netted from next-day payouts:</strong> Yesterday's refunds reduce today's bank deposit even if the original sale closed last month.</li>
+      <li><strong>Cross-month payout cutoffs (e.g., Dec 31 sale &rarr; Jan 2 deposit):</strong> Sales belong to December revenue (<code>1015 Stripe Clearing Receivable</code>), while cash hits checking in January.</li>
+      <li><strong>FX conversion &amp; instant payout adjustments:</strong> Non-USD settlements introduce minor settlement deltas that break exact invoice-to-deposit matching unless posted to an FX/Adjustment line.</li>
+    </ol>
+
+    <h2>The Clean 6-Line Clearing Journal Pattern</h2>
+    <table>
+      <thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead>
+      <tbody>
+        <tr><td><code>1010 Checking / Bank Feed Match</code></td><td><code>$9,165.40</code></td><td></td></tr>
+        <tr><td><code>5100 Merchant Processing Fees</code></td><td><code>$312.60</code></td><td></td></tr>
+        <tr><td><code>4100 Refunds &amp; Allowances</code></td><td><code>$350.00</code></td><td></td></tr>
+        <tr><td><code>5200 Chargebacks &amp; Dispute Fees</code></td><td><code>$165.00</code></td><td></td></tr>
+        <tr><td><code>5300 FX / Settlement Adjustments</code></td><td><code>$7.00</code></td><td></td></tr>
+        <tr><td><code>4000 Gross Sales / 1015 Clearing</code></td><td></td><td><code>$10,000.00</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      <a class="btn" href="reconciler.html">Reconcile Your CSV Free in Browser</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_seo&amp;utm_medium=guide&amp;utm_campaign=mismatch">Automate All Payouts ($0 Free / $29 Pro)</a>
+    </p>
+
+    <footer>
+      <p>AlphaLab (Rift Phase) &middot; Read-only computational tool; confirm chart-of-accounts mapping with your bookkeeper. <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

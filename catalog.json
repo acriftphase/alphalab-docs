@@ -1,17 +1,18 @@
 {
   "publisher": "Rift Phase (AlphaLab division)",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "documentation_base_url": "https://acriftphase.github.io/alphalab-docs/",
   "legal_summary_url": "https://acriftphase.github.io/alphalab-docs/legal/index.html",
   "products": [
     {
       "name": "QueryGate",
       "slug": "querygate",
+      "interactive_demo_url": "https://acriftphase.github.io/alphalab-docs/querygate/checker.html",
       "official_mcp_registry_id": "io.github.acriftphase/querygate",
       "marketplace_url": "https://mcpize.com/mcp/querygate",
       "github_marketplace_url": "https://github.com/marketplace/actions/querygate-postgresql-pr-guard",
       "github_action_url": "https://github.com/acriftphase/querygate-action",
-      "github_action_release": "v0.2.1",
+      "github_action_release": "v0.2.2",
       "mcp_streamable_http_url": "https://querygate.mcpize.run",
       "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
       "credentials_required_by_target_system": "None (zero production DB credentials accepted)",
@@ -30,6 +31,7 @@
     {
       "name": "LedgerPulse",
       "slug": "ledgerpulse",
+      "interactive_demo_url": "https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html",
       "official_mcp_registry_id": "io.github.acriftphase/ledgerpulse",
       "marketplace_url": "https://mcpize.com/mcp/ledgerpulse",
       "mcp_streamable_http_url": "https://ledgerpulse.mcpize.run",

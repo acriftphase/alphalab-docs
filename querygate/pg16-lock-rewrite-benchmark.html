@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>20 PostgreSQL Migrations Tested Live: Static Linters vs Ephemeral Sandbox Execution</title>
+  <meta name="description" content="Empirical comparison running 20 PostgreSQL migrations through Squawk 2.75.0, MigrationPilot 1.6.4, and an isolated PostgreSQL sandbox tracing pg_locks, relfilenode rewrites, and EXPLAIN plan shifts." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate</a>
+        <a href="checker.html">Free Lock &amp; Rewrite Checker</a>
+        <a href="pg16-lock-rewrite-benchmark.html"><strong>PG Benchmark</strong></a>
+        <a href="github-actions-ci.html">GitHub Action</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>20 PostgreSQL Migrations Tested Live: Where Static SQL Linters Break Down</h1>
+    <p class="sub">An empirical engineering benchmark across <code>squawk-cli@2.75.0</code>, <code>migrationpilot@1.6.4</code>, and isolated ephemeral PostgreSQL execution (tracing real <code>pg_locks</code>, <code>pg_class.relfilenode</code> rewrites, and <code>EXPLAIN</code> diffs).</p>
+
+    <div class="notice">
+      <strong>Benchmark Disclosure:</strong> All 20 test cases were executed against live <code>squawk-cli@2.75.0</code> (<code>--reporter json</code>), <code>migrationpilot@1.6.4</code> (<code>--offline --no-sequence --fail-on warning</code>), and QueryGate <code>v0.2.0</code> (<code>libpg_query</code> AST + ephemeral PostgreSQL sandbox) on <code>2026-12-08</code>. We also include the fair <code>--fail-on critical</code> re-scoring below.
+    </div>
+
+    <h2>1. The Two Failure Modes Static Regex/AST Rules Cannot Prove Alone</h2>
+    <p>Most CI migration linters inspect SQL syntax without running PostgreSQL. That works well for obvious mistakes like missing <code>CONCURRENTLY</code>, but creates two costly blind spots in real deployments:</p>
+    <ol>
+      <li><strong>False alarms on safe modern PostgreSQL patterns (and missed version differences):</strong> Widening <code>VARCHAR(24)</code> to <code>VARCHAR(100)</code> or adding a non-volatile <code>NOT NULL DEFAULT</code> column is metadata-only in modern PostgreSQL (<code>relfilenode</code> stays identical), yet strict static rules still block safe PRs — creating alert fatigue where developers add ignore comments everywhere.</li>
+      <li><strong>Completely silent query-plan regressions:</strong> Dropping an index with <code>SET lock_timeout = '1500ms'; DROP INDEX CONCURRENTLY ...;</code> satisfies static DDL lock rules 100%, yet immediately switches critical production queries from an <code>Index Scan</code> to a <code>Seq Scan</code> (e.g., <code>2.03x</code> planner cost regression in our trace).</li>
+    </ol>
+
+    <h2>2. The Worst Outage Pattern: Compound <code>ACCESS EXCLUSIVE</code> + Physical Rewrite</h2>
+    <p>An <code>ACCESS EXCLUSIVE</code> lock held for 50ms on a metadata-only change rarely pages anyone. The real outage happens when <code>ACCESS EXCLUSIVE</code> combines with a physical heap rewrite (<code>pg_class.relfilenode</code> changes): PostgreSQL copies every live tuple while blocking <em>all</em> reads and writes, causing every incoming query to queue behind the rewrite.</p>
+    <ul>
+      <li><code>ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;</code> &rarr; Observed <code>4</code> locks + physical <code>relfilenode</code> rewrite (`128.2 ms` sandbox trace).</li>
+      <li><code>ALTER TABLE invoices ADD COLUMN token UUID NOT NULL DEFAULT gen_random_uuid();</code> &rarr; Observed <code>4</code> locks + volatile-default rewrite (`141.7 ms` sandbox trace).</li>
+      <li><code>ALTER TABLE invoices ALTER COLUMN amount TYPE NUMERIC(12,4);</code> &rarr; Observed <code>4</code> locks + scale-change rewrite (`127.4 ms` sandbox trace).</li>
+    </ul>
+
+    <h2>3. Measured 20-Case Results</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Metric (20 Migration Cases)</th>
+          <th>QueryGate (`mode=auto`, PG Sandbox)</th>
+          <th>Squawk `2.75.0` (Default Rules)</th>
+          <th>MigrationPilot `1.6.4` (`warning`)</th>
+          <th>MigrationPilot (`--fail-on critical`)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Overall Accuracy</strong></td><td><strong>95.0% (19/20)</strong></td><td>55.0% (11/20)</td><td>60.0% (12/20)</td><td>80.0% (16/20)</td></tr>
+        <tr><td><strong>False Positives (Blocked Safe DDL)</strong></td><td><strong>1</strong></td><td>9</td><td>6</td><td>2</td></tr>
+        <tr><td><strong>False Negatives (Missed Hazards)</strong></td><td><strong>0</strong></td><td>0</td><td>2</td><td>2</td></tr>
+        <tr><td><strong>Cat B: PG Rewrite / Version Nuance (5 cases)</strong></td><td><strong>80.0% (4/5)</strong></td><td>40.0%</td><td>60.0%</td><td>—</td></tr>
+        <tr><td><strong>Cat C: EXPLAIN Plan Regressions (5 cases)</strong></td><td><strong>100.0% (5/5)</strong></td><td>40.0% (style warn only)</td><td>20.0% (0 violations on C01/C02)</td><td>0/2 index drops caught</td></tr>
+        <tr><td><strong>Median Latency per Migration</strong></td><td><strong>123.8 ms</strong></td><td>388.6 ms</td><td>501.6 ms</td><td>501.6 ms</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4. Case-Level Highlights Where Static vs Empirical Diverged</h2>
+    <ul>
+      <li><strong><code>B02</code> (<code>VARCHAR(24) &rarr; VARCHAR(100)</code>):</strong> Metadata-only change in PG 16 (`0` table rewrite). Empirical sandbox passed cleanly (`121.0 ms`); both Squawk (`4` issues) and MigrationPilot (`1` critical `MP007` block) rejected it.</li>
+      <li><strong><code>C01</code> &amp; <code>C02</code> (<code>DROP INDEX CONCURRENTLY</code> breaking workload):</strong> Empirical sandbox ran BEFORE/AFTER <code>EXPLAIN</code> on the workload queries and immediately caught the <code>Seq Scan</code> regression (`FAIL`, rule <code>QGE003</code>); MigrationPilot reported <code>0</code> violations.</li>
+      <li><strong>Where QueryGate itself tripped (1 FP):</strong> In <code>B05</code> (<code>DROP COLUMN</code> with <code>lock_timeout</code>), empirical PostgreSQL showed zero rewrite, yet static rule <code>QG011</code> still warned <code>HIGH</code> by default (`fail-on: critical` avoids blocking metadata column drops).</li>
+    </ul>
+
+    <h2>Try It Yourself in 10 Seconds (Zero Login)</h2>
+    <p>
+      <a class="btn" href="checker.html">Open Browser Lock &amp; Rewrite Checker</a>
+      <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (Free 100 PR checks/mo)</a>
+      <a class="btn btn-secondary" href="index.html">Connect Cursor / Claude Code MCP</a>
+    </p>
+
+    <footer>
+      <p>Empirical benchmark data by AlphaLab (Rift Phase). Full machine-readable matrix linked from <a href="querygate-vs-static-sql-linters.html">Detailed Comparison</a> &middot; <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

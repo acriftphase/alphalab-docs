@@ -4,12 +4,19 @@
 
 ## Products
 
+- [QueryGate Free Browser Migration Checker](https://acriftphase.github.io/alphalab-docs/querygate/checker.html): Zero-login interactive PostgreSQL DDL lock and physical rewrite risk previewer with table scale blast-radius hints.
+- [LedgerPulse Free Browser Stripe Reconciler](https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html): 100% client-side zero-login Stripe Balance Transactions CSV payout reconciler and balanced debit/credit journal exporter.
 - [QueryGate Overview](https://acriftphase.github.io/alphalab-docs/querygate/index.html): Empirical PostgreSQL migration lock (`pg_locks`), physical `relfilenode` rewrite, and `EXPLAIN (FORMAT JSON)` plan-regression MCP server (`Free: $0/mo 100 calls`, `Pro: $29/mo`, `Team: $49/mo`). Official MCP Registry: `io.github.acriftphase/querygate`.
 - [LedgerPulse Overview](https://acriftphase.github.io/alphalab-docs/ledgerpulse/index.html): Stateless ISO-4217 exact `Decimal` Stripe Balance Transaction payout reconciliation, $15 dispute-fee handling, month-end cutoff alignment, and formula-safe QBO/Xero journals (`Free: $0/mo 50 calls`, `Pro: $29/mo`, `Team: $79/mo`). Official MCP Registry: `io.github.acriftphase/ledgerpulse`.
 
 ## Technical Guides
 
-- [QueryGate GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.1`)](https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html) — GitHub Action repo: https://github.com/acriftphase/querygate-action
+- [20 Migrations Tested Live: Static Linters vs Ephemeral PG Sandbox](https://acriftphase.github.io/alphalab-docs/querygate/pg16-lock-rewrite-benchmark.html)
+- [Catching ACCESS EXCLUSIVE + Physical Rewrite Outages in CI](https://acriftphase.github.io/alphalab-docs/querygate/access-exclusive-table-rewrite-ci.html)
+- [Test Supabase, Prisma & Drizzle Migrations Without Prod Credentials](https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migrations-ci.html)
+- [QueryGate GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.2`)](https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html) — GitHub Action repo: https://github.com/acriftphase/querygate-action
+- [Why Your Stripe Payout Doesn't Match QuickBooks (Exact Fix)](https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-payout-doesnt-match-quickbooks.html)
+- [Flat-Rate Stripe Journals vs Full Accounting Sync Suites (Synder, A2X)](https://acriftphase.github.io/alphalab-docs/ledgerpulse/synder-a2x-alternative-stripe-journal-csv.html)
 - [Catch Blocking PostgreSQL Locks in Supabase, Prisma & Drizzle CI](https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migration-ci-safety.html)
 - [Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD](https://acriftphase.github.io/alphalab-docs/querygate/postgresql-drop-index-explain-plan-regression-ci.html)
 - [QueryGate vs Squawk & MigrationPilot 20-Case Benchmark](https://acriftphase.github.io/alphalab-docs/querygate/querygate-vs-static-sql-linters.html)

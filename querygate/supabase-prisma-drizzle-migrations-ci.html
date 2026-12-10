@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test Supabase, Prisma &amp; Drizzle Migrations in CI &amp; Cursor Without Prod Creds — QueryGate</title>
+  <meta name="description" content="Automatically check Supabase, Prisma, Drizzle, and Alembic PostgreSQL migrations in GitHub PRs and Cursor/Claude Code MCP without ever sharing production database credentials." />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">QueryGate</a>
+        <a href="checker.html">Free Checker</a>
+        <a href="github-actions-ci.html">GitHub Action</a>
+        <a href="pg16-lock-rewrite-benchmark.html">PG Benchmark</a>
+      </div>
+    </div>
+  </nav>
+  <main class="wrap">
+    <h1>Test Supabase, Prisma &amp; Drizzle Migrations Without Production Credentials</h1>
+    <p class="sub">AI coding assistants generate migrations fast — make sure Cursor, Claude Code, or your CI runner empirically tests every DDL change against real PostgreSQL before merge.</p>
+
+    <h2>Two Zero-Credential Safety Nets</h2>
+    <h3>1. Let Your AI Coding Agent Verify Its Own SQL (Cursor / Claude Code / Antigravity)</h3>
+    <p>Connect QueryGate via MCP so your AI assistant runs <code>check_migration_safety</code> and <code>compare_query_plans</code> against an isolated ephemeral PG16 sandbox before asking you to run <code>prisma migrate deploy</code> or <code>supabase db push</code>:</p>
+    <pre><code>npx mcpize install querygate --client cursor
+# or --client claude-code</code></pre>
+
+    <h3>2. Gate Every PR Automatically with GitHub Actions</h3>
+    <p>Add <code>acriftphase/querygate-action@v0.2.2</code> to inspect changed files under <code>supabase/migrations/**</code>, <code>prisma/migrations/**</code>, or <code>drizzle/**</code> cleanly on every PR:</p>
+    <pre><code>- uses: acriftphase/querygate-action@v0.2.2
+  with:
+    api-key: ${{ secrets.MCPIZE_API_KEY }}
+    schema-file: supabase/schema.sql
+    fail-on: high
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+    <h2>What It Catches in ORM-Generated SQL</h2>
+    <ul>
+      <li><strong>Drizzle / Prisma unique &amp; foreign-key locks:</strong> Flags missing <code>CONCURRENTLY</code> or unvalidated FKs (<code>NOT VALID</code>) before deploy.</li>
+      <li><strong>Transaction-wrapped <code>CONCURRENTLY</code> errors:</strong> Catches <code>CREATE INDEX CONCURRENTLY</code> placed inside Prisma/Alembic implicit transactions before PostgreSQL rejects the deploy mid-release.</li>
+      <li><strong>Dropped-index query regressions:</strong> Verifies <code>EXPLAIN (FORMAT JSON)</code> BEFORE and AFTER DDL so removing an index doesn't silently create a <code>Seq Scan</code> bottleneck.</li>
+    </ul>
+
+    <p>
+      <a class="btn" href="checker.html">Paste Migration SQL in Browser Checker</a>
+      <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">GitHub Marketplace Action (Free 100/mo)</a>
+    </p>
+
+    <footer>
+      <p>AlphaLab (Rift Phase) &middot; <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

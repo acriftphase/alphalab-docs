@@ -28,16 +28,17 @@
         <p>Empirical PostgreSQL migration lock, physical <code>relfilenode</code> table-rewrite, and <code>EXPLAIN (FORMAT JSON)</code> plan-regression verification — inside an isolated ephemeral sandbox without production DB credentials.</p>
         <p><strong>Free tier:</strong> 100 calls/mo &middot; <strong>Pro:</strong> $29/mo &middot; <strong>Team:</strong> $49/mo</p>
         <p>
-          <a class="btn" href="querygate/index.html">Read Docs &amp; Setup</a>
-          <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">GitHub Marketplace Action</a>
-          <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=home_card">Try on MCPize</a>
+          <a class="btn" href="querygate/checker.html">Try Free Lock Checker (No Login)</a>
+          <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">GitHub Action (v0.2.2)</a>
+          <a class="btn btn-secondary" href="querygate/index.html">MCP &amp; Docs</a>
         </p>
         <ul>
-          <li><a href="querygate/github-actions-ci.html">GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.1`)</a></li>
-          <li><a href="querygate/supabase-prisma-drizzle-migration-ci-safety.html">Catch Blocking Locks in Supabase, Prisma &amp; Drizzle CI</a></li>
-          <li><a href="querygate/postgresql-drop-index-explain-plan-regression-ci.html">Detect Silent EXPLAIN Regressions After DROP INDEX</a></li>
-          <li><a href="querygate/postgresql-alter-column-type-rewrite-locks.html">Tutorial: PostgreSQL ALTER COLUMN Rewrite Locks &amp; 2.03x Plan Regressions</a></li>
-          <li><a href="querygate/querygate-vs-static-sql-linters.html">Comparison: Static SQL Linters vs Empirical Sandbox Execution</a></li>
+          <li><a href="querygate/checker.html">Interactive PostgreSQL Lock &amp; Rewrite Checker (In-Browser)</a></li>
+          <li><a href="querygate/pg16-lock-rewrite-benchmark.html">20 Migrations Tested Live: Static Linters vs Ephemeral PG Sandbox</a></li>
+          <li><a href="querygate/access-exclusive-table-rewrite-ci.html">Catching ACCESS EXCLUSIVE + Physical Table Rewrite Outages in CI</a></li>
+          <li><a href="querygate/supabase-prisma-drizzle-migrations-ci.html">Testing Supabase, Prisma &amp; Drizzle Without Prod Credentials</a></li>
+          <li><a href="querygate/github-actions-ci.html">GitHub Actions PR Guard (`acriftphase/querygate-action@v0.2.2`)</a></li>
+          <li><a href="querygate/querygate-vs-static-sql-linters.html">Detailed Comparison Matrix vs Squawk &amp; MigrationPilot</a></li>
         </ul>
       </section>
 
@@ -46,14 +47,16 @@
         <p>Stateless, ISO-4217 exact <code>Decimal</code> Stripe payout reconciliation, $15 dispute-fee clearing, month-end cutoff alignment, duplicate retry checks, and formula-safe QBO/Xero journals — with zero bank or Stripe API logins required.</p>
         <p><strong>Free tier:</strong> 50 calls/mo &middot; <strong>Pro:</strong> $29/mo &middot; <strong>Team:</strong> $79/mo</p>
         <p>
-          <a class="btn" href="ledgerpulse/index.html">Read Docs &amp; Setup</a>
-          <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=home_card">Try on MCPize</a>
+          <a class="btn" href="ledgerpulse/reconciler.html">Try Free CSV Reconciler (No Login)</a>
+          <a class="btn btn-secondary" href="ledgerpulse/index.html">Docs &amp; MCP Setup</a>
+          <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=home_card">MCPize</a>
         </p>
         <ul>
+          <li><a href="ledgerpulse/reconciler.html">Free In-Browser Stripe Payout Reconciler &amp; Journal Exporter</a></li>
+          <li><a href="ledgerpulse/stripe-payout-doesnt-match-quickbooks.html">Why Your Stripe Payout Doesn't Match QuickBooks (Exact Fix)</a></li>
+          <li><a href="ledgerpulse/synder-a2x-alternative-stripe-journal-csv.html">Flat-Rate Stripe Journals vs Full Sync Suites (Synder &amp; A2X)</a></li>
           <li><a href="ledgerpulse/stripe-quickbooks-desktop-iif-payout-export.html">Convert Stripe Payouts to Balanced QuickBooks Desktop (.iif), QBO &amp; Xero</a></li>
-          <li><a href="ledgerpulse/stripe-reconciliation-app.html">Stripe Payout Clearing Permissions &amp; Export Overview</a></li>
           <li><a href="ledgerpulse/stripe-payout-reconciliation-dispute-fees-month-end.html">Tutorial: Fixing Stripe Dispute Fees, Month-End Cutoffs &amp; Float Drift</a></li>
-          <li><a href="ledgerpulse/ledgerpulse-vs-spreadsheet-reconciliation.html">Comparison: Exact Decimal Clearing vs Manual Spreadsheets</a></li>
         </ul>
       </section>
     </div>
