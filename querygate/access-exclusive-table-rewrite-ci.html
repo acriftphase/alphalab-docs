@@ -29,11 +29,10 @@
     <h1>Catching PostgreSQL <code>ACCESS EXCLUSIVE</code> + Physical Rewrite Outages in CI</h1>
     <p class="sub">Why brief metadata locks rarely hurt, why lock + heap rewrites take apps down, and how to block them automatically in Pull Requests without production DB credentials.</p>
 
-    <h2>Why the Lock + Rewrite Combination Is So Dangerous</h2>
-    <p>When PostgreSQL acquires an <code>ACCESS EXCLUSIVE</code> lock, it conflicts with every lock mode — including plain <code>SELECT</code> queries. If the command completes in 20ms (like adding a nullable column or constant default on PG 11+), the queue clears immediately.</p>
-    <p>When that same <code>ACCESS EXCLUSIVE</code> lock triggers a <strong>physical table rewrite</strong> (changing <code>pg_class.relfilenode</code>), PostgreSQL must scan and rewrite the entire heap and rebuild indexes while holding the exclusive lock. Every read and write queues behind the rewrite until connection pools saturate.</p>
+    <h2>Automating Lock + Rewrite Enforcement in Pull Requests</h2>
+    <p>Well-known PostgreSQL locking behavior still slips into production through ORM diffs, AI coding assistants, or rushed PRs without code review. Brief metadata-only <code>ACCESS EXCLUSIVE</code> locks (like adding a nullable column or constant default on PG 11+) clear quickly, whereas an <code>ACCESS EXCLUSIVE</code> lock paired with a physical table rewrite (<code>pg_class.relfilenode</code> changes) stalls reads and writes across the heap rebuild. Automating that distinction in CI catches real outages before deploy.</p>
 
-    <h2>Common Hidden Triggers</h2>
+    <h2>Standard Lock + Rewrite Patterns Caught Automatically in CI</h2>
     <table>
       <thead><tr><th>SQL Pattern</th><th>Lock Mode</th><th>Physical Rewrite?</th><th>Safe Pattern</th></tr></thead>
       <tbody>

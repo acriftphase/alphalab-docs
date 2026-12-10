@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AlphaLab 20-Case PostgreSQL Migration Benchmark: Static Linters vs Sandbox Execution</title>
-  <meta name="description" content="AlphaLab-authored 20-case benchmark comparing Squawk 2.75.0, MigrationPilot 1.6.4, and isolated PostgreSQL sandbox execution across pg_locks, relfilenode rewrites, and estimated EXPLAIN planner cost shifts." />
+  <title>Automated PostgreSQL Migration Regression Detection in CI: Sandbox Execution vs Static Linters</title>
+  <meta name="description" content="How automated CI migration checks catch accidental lock+rewrite and EXPLAIN regressions before merge, measured across an AlphaLab-authored 20-case suite comparing Squawk 2.75.0, MigrationPilot 1.6.4, and QueryGate." />
   <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/pg16-lock-rewrite-benchmark.html" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="20 PostgreSQL Migrations Tested Live: Static Linters vs Sandbox Execution" />
-  <meta property="og:description" content="AlphaLab-authored 20-case PostgreSQL migration benchmark with reproducible SQL cases, CLI commands, and fair critical-only scoring." />
+  <meta property="og:title" content="Automated PostgreSQL Migration Regression Detection in CI: Sandbox Execution vs Static Linters" />
+  <meta property="og:description" content="Automating PostgreSQL migration safety in Pull Requests without alert fatigue or missed EXPLAIN regressions: 20-case signal-to-noise comparison." />
   <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/pg16-lock-rewrite-benchmark.html" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "20 PostgreSQL Migrations Tested Live: Static Linters vs Sandbox Execution",
+    "headline": "Automated PostgreSQL Migration Regression Detection in CI: Sandbox Execution vs Static Linters",
     "author": {"@type": "Organization", "name": "AlphaLab (Rift Phase)"},
     "datePublished": "2026-12-09",
     "url": "https://acriftphase.github.io/alphalab-docs/querygate/pg16-lock-rewrite-benchmark.html"
@@ -36,22 +36,22 @@
     </div>
   </nav>
   <main class="wrap">
-    <h1>20 PostgreSQL Migrations Tested Live: Where Static SQL Linters Break Down</h1>
-    <p class="sub">An <strong>AlphaLab-authored 20-case benchmark</strong> comparing live CLI outputs from <code>squawk-cli@2.75.0</code> and <code>migrationpilot@1.6.4</code> against isolated ephemeral PostgreSQL sandbox execution (tracing real <code>pg_locks</code>, <code>pg_class.relfilenode</code> rewrites, and BEFORE/AFTER <code>EXPLAIN</code> planner cost units).</p>
+    <h1>Automated PostgreSQL Migration Regression Detection in CI: Sandbox Execution vs Static Linters</h1>
+    <p class="sub">Experienced Postgres engineers already know <code>ALTER COLUMN TYPE</code> rewrites heaps and un-concurrent <code>CREATE INDEX</code> blocks writes — the operational problem is catching accidental ORM, AI-agent, and human PR regressions automatically without noisy false positives. Below is an <strong>AlphaLab-authored 20-case CI signal-to-noise benchmark</strong> comparing <code>squawk-cli@2.75.0</code>, <code>migrationpilot@1.6.4</code>, and ephemeral PostgreSQL sandbox execution (<code>pg_locks</code>, <code>pg_class.relfilenode</code>, and BEFORE/AFTER <code>EXPLAIN</code> planner cost units).</p>
 
     <div class="notice">
       <strong>Authorship, Cost vs Runtime &amp; Reproducibility Disclosure:</strong> This 20-case suite was authored by AlphaLab and executed on <code>2026-12-08</code> against live <code>squawk-cli@2.75.0</code> (<code>--reporter json</code>), <code>migrationpilot@1.6.4</code> (<code>--offline --no-sequence --fail-on warning</code>), and QueryGate <code>v0.2.0</code>. We include the fair <code>--fail-on critical</code> re-scoring below. Where <code>EXPLAIN</code> spikes (`2.03x`) are cited, they reflect <strong>PostgreSQL estimated planner cost units</strong> on synthetic 12k-row statistics — not measured production wall-clock execution time. <a href="benchmark-cases-2026-12.json">Download complete SQL cases &amp; raw results JSON</a> to reproduce Squawk and MigrationPilot runs independently.
     </div>
 
-    <h2>1. The Two Failure Modes Static Regex/AST Rules Cannot Prove Alone</h2>
-    <p>Most CI migration linters inspect SQL syntax without running PostgreSQL. That works well for obvious mistakes like missing <code>CONCURRENTLY</code>, but creates two costly blind spots in real deployments:</p>
+    <h2>1. Two CI Regression Blind Spots When Relying Solely on Regex/AST Rules</h2>
+    <p>Most CI migration linters inspect SQL syntax statically without running PostgreSQL. Static checks handle well-known syntax rules cleanly, but automated PR pipelines still hit two practical failure modes:</p>
     <ol>
-      <li><strong>False alarms on safe modern PostgreSQL patterns (and missed version differences):</strong> Widening <code>VARCHAR(24)</code> to <code>VARCHAR(100)</code> or adding a non-volatile <code>NOT NULL DEFAULT</code> column is metadata-only in modern PostgreSQL (<code>relfilenode</code> stays identical), yet strict static rules still block safe PRs — creating alert fatigue where developers add ignore comments everywhere.</li>
-      <li><strong>Completely silent query-plan regressions:</strong> Dropping an index with <code>SET lock_timeout = '1500ms'; DROP INDEX CONCURRENTLY ...;</code> satisfies static DDL lock rules cleanly, yet immediately flips critical queries from an <code>Index Scan</code> to a <code>Seq Scan</code> (e.g., <code>2.03x</code> increase in PostgreSQL estimated planner cost units on our synthetic test table).</li>
+      <li><strong>Alert fatigue from false positives on metadata-only DDL:</strong> Widening <code>VARCHAR(24)</code> to <code>VARCHAR(100)</code> or adding a non-volatile <code>NOT NULL DEFAULT</code> column is metadata-only in modern PostgreSQL (<code>relfilenode</code> stays identical), yet strict static rules still block safe PRs — pushing developers to bypass CI checks with ignore comments.</li>
+      <li><strong>Silent workload query-plan regressions in CI:</strong> Dropping an index with <code>SET lock_timeout = '1500ms'; DROP INDEX CONCURRENTLY ...;</code> satisfies static DDL lock rules cleanly, yet flips workload queries from an <code>Index Scan</code> to a <code>Seq Scan</code> (e.g., <code>2.03x</code> increase in PostgreSQL estimated planner cost units on our synthetic test table) — a regression static DDL linters cannot detect without running <code>EXPLAIN</code>.</li>
     </ol>
 
-    <h2>2. The Worst Outage Pattern: Compound <code>ACCESS EXCLUSIVE</code> + Physical Rewrite</h2>
-    <p>An <code>ACCESS EXCLUSIVE</code> lock held for 50ms on a metadata-only change rarely pages anyone. The real outage happens when <code>ACCESS EXCLUSIVE</code> combines with a physical heap rewrite (<code>pg_class.relfilenode</code> changes): PostgreSQL copies every live tuple while blocking <em>all</em> reads and writes, causing every incoming query to queue behind the rewrite.</p>
+    <h2>2. Automated CI Escalation for Compound <code>ACCESS EXCLUSIVE</code> + Physical Rewrites</h2>
+    <p>An <code>ACCESS EXCLUSIVE</code> lock held for milliseconds on a metadata-only change rarely pages anyone. Production queuing incidents occur when an LLM-generated migration or rushed schema change combines <code>ACCESS EXCLUSIVE</code> with a physical heap rewrite (<code>pg_class.relfilenode</code> changes), forcing reads and writes to queue behind the table copy. QueryGate flags verified lock+rewrite combinations loudest in PR checks automatically:</p>
     <ul>
       <li><code>ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;</code> &rarr; Observed <code>4</code> locks + physical <code>relfilenode</code> rewrite (<code>128.2 ms</code> sandbox runtime).</li>
       <li><code>ALTER TABLE invoices ADD COLUMN token UUID NOT NULL DEFAULT gen_random_uuid();</code> &rarr; Observed <code>4</code> locks + volatile-default rewrite (<code>141.7 ms</code> sandbox runtime).</li>

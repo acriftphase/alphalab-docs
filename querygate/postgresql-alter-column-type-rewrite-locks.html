@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Why Static PostgreSQL Migration Linters Miss 2.03x Plan Regressions &amp; Rewrite Locks</title>
-  <meta name="description" content="Reproducible PostgreSQL case study: how DROP INDEX CONCURRENTLY and ALTER COLUMN TYPE slip past static SQL linters, and how empirical relfilenode and EXPLAIN diffing catches them." />
+  <title>Automating PostgreSQL Plan Regression &amp; Rewrite Lock Detection in CI — QueryGate</title>
+  <meta name="description" content="Automate detection of DROP INDEX CONCURRENTLY EXPLAIN regressions and ALTER COLUMN TYPE relfilenode rewrites in GitHub PRs and MCP workflows without production credentials." />
   <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Why Static PostgreSQL Migration Linters Miss 2.03x Plan Regressions &amp; Rewrite Locks" />
-  <meta property="og:description" content="Reproducible PostgreSQL case study: how DROP INDEX CONCURRENTLY and ALTER COLUMN TYPE slip past static SQL linters, and how empirical relfilenode and EXPLAIN diffing catches them." />
+  <meta property="og:title" content="Automating PostgreSQL Plan Regression &amp; Rewrite Lock Detection in CI — QueryGate" />
+  <meta property="og:description" content="Automate detection of DROP INDEX CONCURRENTLY EXPLAIN regressions and ALTER COLUMN TYPE relfilenode rewrites in GitHub PRs and MCP workflows without production credentials." />
   <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script defer src="../assets/analytics.js"></script>
@@ -25,16 +25,16 @@
     </div>
   </nav>
   <main class="wrap">
-    <h1>Why Static Migration Linters Miss 2.03x Query Plan Regressions (And How Empirical Postgres Execution Catches Them)</h1>
-    <p class="sub">Case study covering <code>DROP INDEX CONCURRENTLY</code> regressions, physical <code>relfilenode</code> table rewrites, and zero-downtime expand-and-contract DDL.</p>
+    <h1>Automated CI Regression Detection for PostgreSQL Rewrites &amp; <code>EXPLAIN</code> Plan Shifts</h1>
+    <p class="sub">How automated PR gates catch <code>DROP INDEX CONCURRENTLY</code> query-plan regressions and physical <code>relfilenode</code> rewrites before deploy — without production database credentials.</p>
 
-    <h2>Failure Case 1: Clean Static Lint, 2.03x Query Regression</h2>
-    <p>Consider a migration generated to clean up an older index:</p>
+    <h2>CI Case 1: Clean Static Lint, Silent 2.03x Workload Cost Regression</h2>
+    <p>Consider a cleanup PR dropping an apparently unused index:</p>
     <pre><code>SET lock_timeout = '2s';
 DROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;</code></pre>
-    <p>Static AST linters check two heuristics: it uses <code>CONCURRENTLY</code> and sets <code>lock_timeout</code>. Syntax passes. Yet when tested against a synthetic 12,000-row table running <code>SELECT id FROM orders WHERE status = 'paid';</code>, PostgreSQL shifts from an <code>Index Scan</code> (estimated planner <code>total_cost: 104.66</code> units) to a <code>Seq Scan</code> (estimated planner <code>total_cost: 212.00</code> units, a <strong>2.03x estimated planner cost spike</strong> — note estimated cost units are not measured wall-clock runtime).</p>
+    <p>Static AST linters confirm the syntax rules (<code>CONCURRENTLY</code> + <code>lock_timeout</code>) and pass the PR. In CI against a baseline schema and critical workload queries, BEFORE/AFTER <code>EXPLAIN (FORMAT JSON)</code> catches the query shifting from an <code>Index Scan</code> (estimated planner <code>total_cost: 104.66</code> units) to a <code>Seq Scan</code> (estimated planner <code>total_cost: 212.00</code> units — a <strong>2.03x estimated planner cost regression</strong>; note estimated planner cost units are not measured wall-clock runtime).</p>
 
-    <h2>Failure Case 2: Proving Physical Rewrites via <code>pg_class.relfilenode</code></h2>
+    <h2>CI Case 2: Automating Physical Rewrite Verification via <code>pg_class.relfilenode</code></h2>
     <p>Changing an integer column width looks harmless in diffs:</p>
     <pre><code>ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;</code></pre>
     <p>Running this inside an isolated ephemeral PostgreSQL instance lets tooling query system catalogs directly rather than guessing from rule tables:</p>
