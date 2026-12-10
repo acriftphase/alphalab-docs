@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD</title>
   <meta name="description" content="Static SQL linters pass DROP INDEX CONCURRENTLY with zero warnings even when hot application queries flip to full Sequential Scans. Learn how to diff EXPLAIN (FORMAT JSON) plans automatically on PRs." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-drop-index-explain-plan-regression-ci.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD" />
+  <meta property="og:description" content="Static SQL linters pass DROP INDEX CONCURRENTLY with zero warnings even when hot application queries flip to full Sequential Scans. Learn how to diff EXPLAIN (FORMAT JSON) plans automatically on PRs." />
+  <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-drop-index-explain-plan-regression-ci.html" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <script defer src="../assets/analytics.js"></script>
 </head>
 <body>
   <nav>
@@ -29,16 +35,16 @@
     </p>
 
     <h2>The Blind Spot in Static Linters</h2>
-    <p>In our <a href="querygate-vs-static-sql-linters.html">20-case head-to-head benchmark</a>, both Squawk <code>2.75.0</code> and MigrationPilot <code>1.6.4</code> passed Category C migrations containing <code>DROP INDEX CONCURRENTLY</code> because the DDL acquires only a low lock mode. Yet in PostgreSQL, removing an index still in use by hot checkout or tenant queries flips <code>Index Scan</code> to <code>Seq Scan</code> immediately on deploy.</p>
+    <p>In our <a href="querygate-vs-static-sql-linters.html">AlphaLab-authored 20-case benchmark</a> (<a href="benchmark-cases-2026-12.json">JSON cases</a>), MigrationPilot <code>1.6.4</code> reported <code>0</code> violations on Category C <code>DROP INDEX CONCURRENTLY</code> migrations because DDL locks are minimal, while Squawk <code>2.75.0</code> emitted only general style advice (<code>require-statement-timeout</code>) with no planner awareness. Yet removing an index still in use by hot checkout or tenant queries flips <code>Index Scan</code> to <code>Seq Scan</code> in PostgreSQL's planner immediately on deploy.</p>
 
     <h2>How Before/After <code>EXPLAIN (FORMAT JSON)</code> Diffing Works in CI</h2>
     <ol>
       <li>Add a small <code>queries.sql</code> file with your critical read-only workload <code>SELECT</code> statements.</li>
-      <li>Pass <code>queries-file: "queries.sql"</code> and <code>schema-file: "schema.sql"</code> to <code>acriftphase/querygate-action@v0.2.1</code>.</li>
-      <li>QueryGate executes <code>EXPLAIN (FORMAT JSON)</code> on synthetic 12k-row baseline statistics <em>before</em> and <em>after</em> your migration inside an isolated sandbox and flags cost regressions (&ge; <code>1.5x</code>).</li>
+      <li>Pass <code>queries-file: "queries.sql"</code> and <code>schema-file: "schema.sql"</code> to <code>acriftphase/querygate-action@v0.2.2</code>.</li>
+      <li>QueryGate executes <code>EXPLAIN (FORMAT JSON)</code> on synthetic 12k-row baseline statistics <em>before</em> and <em>after</em> your migration inside an isolated sandbox and flags estimated planner cost regressions (&ge; <code>1.5x</code>; distinct from production runtime).</li>
     </ol>
 
-    <pre><code>- uses: acriftphase/querygate-action@v0.2.1
+    <pre><code>- uses: acriftphase/querygate-action@v0.2.2
   with:
     api-key: ${{ secrets.MCPIZE_API_KEY }}
     schema-file: schema.sql

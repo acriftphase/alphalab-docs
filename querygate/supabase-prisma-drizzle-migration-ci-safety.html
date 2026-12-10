@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Catch Blocking PostgreSQL Locks in Supabase, Prisma &amp; Drizzle Migrations (GitHub Actions)</title>
   <meta name="description" content="Verify Supabase, Prisma, and Drizzle PostgreSQL migrations in GitHub Actions for ACCESS EXCLUSIVE lock queues and relfilenode rewrites without production database credentials." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migration-ci-safety.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Catch Blocking PostgreSQL Locks in Supabase, Prisma &amp; Drizzle Migrations (GitHub Actions)" />
+  <meta property="og:description" content="Verify Supabase, Prisma, and Drizzle PostgreSQL migrations in GitHub Actions for ACCESS EXCLUSIVE lock queues and relfilenode rewrites without production database credentials." />
+  <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migration-ci-safety.html" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <script defer src="../assets/analytics.js"></script>
 </head>
 <body>
   <nav>
@@ -24,9 +30,13 @@
     <p class="sub">Prisma, Drizzle, and Supabase CLI generate valid SQL that can still lock production tables or rewrite heap files on deploy. Verify every Pull Request empirically with zero production DB credentials.</p>
 
     <p>
-      <a class="btn" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install from GitHub Marketplace</a>
-      <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=orm_ci_guide">Get Free Key (100 calls/mo)</a>
+      <a class="btn" href="checker.html">Try Browser Lock Checker (No Login)</a>
+      <a class="btn btn-secondary" data-track-upgrade="orm_ci_marketplace" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (v0.2.2)</a>
+      <a class="btn btn-secondary" data-track-upgrade="orm_ci_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=orm_ci_guide">Get Free Key (100 calls/mo)</a>
     </p>
+
+    <h2>Let Your AI Agent Verify SQL Before You Run <code>migrate deploy</code></h2>
+    <p>In Cursor, Claude Code, or Antigravity, connect QueryGate over MCP (<code>npx mcpize install querygate --client cursor</code>) so generated Drizzle/Prisma/Supabase DDL runs against an isolated PostgreSQL 11–18 sandbox before entering your PR.</p>
 
     <h2>Why ORM-Generated Migrations Still Cause Outages</h2>
     <p><code>prisma migrate dev</code>, <code>drizzle-kit generate</code>, and <code>supabase db diff</code> verify syntax—not lock queues. Common production breakers include:</p>
@@ -52,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: acriftphase/querygate-action@v0.2.1
+      - uses: acriftphase/querygate-action@v0.2.2
         with:
           api-key: ${{ secrets.MCPIZE_API_KEY }}
           # Optional overrides:

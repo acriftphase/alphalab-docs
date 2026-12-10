@@ -3,9 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free PostgreSQL Migration Lock &amp; Rewrite Checker — QueryGate</title>
-  <meta name="description" content="Paste PostgreSQL migration SQL to check ACCESS EXCLUSIVE locks, physical table rewrites, PG16 vs PG11 differences, and table-scale lock-queue blast radius. Zero logins." />
+  <title>Free PostgreSQL Migration Lock &amp; Rewrite Checker (Static Browser Preview) — QueryGate</title>
+  <meta name="description" content="Instant browser preview for PostgreSQL ACCESS EXCLUSIVE locks and physical table-rewrite hazards, with clear separation from QueryGate's live isolated PostgreSQL sandbox." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/checker.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free PostgreSQL Lock &amp; Rewrite Checker (Static Browser Preview) — QueryGate" />
+  <meta property="og:description" content="Preview PostgreSQL DDL lock modes and rewrite hazards in-browser, then run live pg_locks, relfilenode, and EXPLAIN plan checks in CI or Cursor/Claude MCP." />
+  <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/checker.html" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "QueryGate Browser Migration Static Previewer",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web Browser (Static JS Preview)",
+    "url": "https://acriftphase.github.io/alphalab-docs/querygate/checker.html",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+  }
+  </script>
+  <script defer src="../assets/analytics.js"></script>
   <style>
     .tool-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 20px 0; }
     .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
@@ -19,7 +36,7 @@
     .sev-crit { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
     .sev-high { background: rgba(234, 179, 8, 0.16); color: var(--warn); border: 1px solid rgba(234, 179, 8, 0.4); }
     .sev-pass { background: rgba(34, 197, 94, 0.14); color: var(--good); border: 1px solid rgba(34, 197, 94, 0.4); }
-    .hidden { display: none; }
+    .tag-static { display: inline-block; font-size: 0.72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: middle; }
     .finding { border-left: 3px solid var(--border); padding: 10px 14px; margin: 10px 0; background: var(--code-bg); border-radius: 6px; }
     .finding-crit { border-left-color: #ef4444; }
     .finding-high { border-left-color: var(--warn); }
@@ -32,8 +49,8 @@
       <a class="brand" href="../index.html">AlphaLab Docs</a>
       <div class="links">
         <a href="index.html">QueryGate</a>
-        <a href="checker.html"><strong>Free Migration Checker</strong></a>
-        <a href="pg16-lock-rewrite-benchmark.html">PG Benchmark</a>
+        <a href="checker.html"><strong>Free Lock Checker</strong></a>
+        <a href="pg16-lock-rewrite-benchmark.html">20-Case Benchmark</a>
         <a href="github-actions-ci.html">GitHub Action</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
       </div>
@@ -41,14 +58,14 @@
   </nav>
   <main class="wrap">
     <h1>PostgreSQL Migration Lock &amp; Rewrite Checker</h1>
-    <p class="sub">Test a migration for blocking locks, physical table rewrites, and queue-amplification risk — directly in your browser with zero signup.</p>
+    <p class="sub">Static browser preview for blocking DDL locks, physical table-rewrite hazards, and queue-amplification scale context — zero signup.</p>
 
     <div class="notice">
-      <strong>Static Preview vs Live PG Sandbox:</strong> This instant browser tool runs deterministic DDL hazard checks cleanly offline (zero network calls). Full <strong>QueryGate</strong> (GitHub Action &amp; MCP) additionally spins up an isolated ephemeral PostgreSQL 11–18 sandbox to observe real <code>pg_locks</code>, <code>pg_class.relfilenode</code> rewrites, and BEFORE/AFTER <code>EXPLAIN (FORMAT JSON)</code> query-plan regressions (catching cases static linters miss).
+      <strong>Important Technical Distinction (Static Preview vs Live PostgreSQL):</strong> This page does <strong>not</strong> execute a real PostgreSQL engine in your browser; it runs deterministic static DDL rules cleanly offline (your SQL never leaves your browser). Full <strong>QueryGate</strong> (GitHub Action &amp; hosted MCP) runs migrations inside an isolated ephemeral PostgreSQL 11–18 sandbox to observe actual <code>pg_locks</code>, <code>pg_class.relfilenode</code> rewrites, and BEFORE/AFTER <code>EXPLAIN (FORMAT JSON)</code> estimated planner cost shifts.
     </div>
 
     <section class="tool-box">
-      <h2 style="margin-top:0;">1. Pick a "Looks Safe, Breaks Prod" Preset or Paste Your SQL</h2>
+      <h2 style="margin-top:0;">1. Pick a Migration Preset or Paste Your SQL</h2>
       <div class="preset-row">
         <button type="button" class="preset-btn" data-preset="alter_type">INT &rarr; BIGINT Rewrite Combo</button>
         <button type="button" class="preset-btn" data-preset="volatile_default">NOT NULL + gen_random_uuid()</button>
@@ -57,7 +74,7 @@
         <button type="button" class="preset-btn" data-preset="drop_idx">DROP INDEX CONCURRENTLY Trap</button>
         <button type="button" class="preset-btn" data-preset="safe_expand">Safe Expand-and-Contract</button>
       </div>
-      <textarea id="sqlInput"></textarea>
+      <textarea id="sqlInput" aria-label="PostgreSQL migration SQL input"></textarea>
       <div class="controls">
         <label>Target PostgreSQL:
           <select id="pgVersion">
@@ -73,13 +90,13 @@
             <option value="xlarge">Very Large (250M+ rows / ~60+ GB)</option>
           </select>
         </label>
-        <button type="button" class="btn" id="checkBtn">Check Migration</button>
+        <button type="button" class="btn" id="checkBtn">Run Static Preview</button>
       </div>
     </section>
 
     <section class="tool-box" id="resultBox">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-        <h2 style="margin:0;">2. Risk Assessment</h2>
+        <h2 style="margin:0;">2. Static Preview Result</h2>
         <span id="verdictBadge" class="badge sev-crit">CRITICAL</span>
       </div>
       <p id="verdictSummary" style="margin-top:10px;"></p>
@@ -87,25 +104,25 @@
     </section>
 
     <section class="card">
-      <h2>Catch What Static Linters Miss — Every PR &amp; AI Coding Turn</h2>
-      <p>Static SQL linters cannot see whether dropping an index triggers a <code>2.03x Seq Scan</code> regression or prove whether PostgreSQL actually mutated <code>relfilenode</code> under your version. Run full empirical verification with zero production DB credentials:</p>
-      <h3>Option A: GitHub Actions PR Guard (60 Seconds)</h3>
+      <h2>Upgrade to Empirical PostgreSQL Execution (GitHub PRs &amp; AI Coding Agents)</h2>
+      <p>Static rules cannot measure whether dropping an index changes query plans (`2.03x` estimated planner cost increase in our AlphaLab-authored 20-case benchmark) or verify custom catalog rewrites against your schema. Add live ephemeral sandbox verification with zero production DB credentials:</p>
+      <h3>60-Second GitHub Action (<code>acriftphase/querygate-action@v0.2.2</code>)</h3>
       <pre><code>- uses: acriftphase/querygate-action@v0.2.2
   with:
     api-key: ${{ secrets.MCPIZE_API_KEY }}
     schema-file: schema.sql
     fail-on: high</code></pre>
-      <h3>Option B: Cursor / Claude Code / Antigravity MCP</h3>
+      <h3>Cursor / Claude Code / Antigravity MCP</h3>
       <pre><code>npx mcpize install querygate --client cursor
 # or --client claude-code</code></pre>
       <p>
-        <a class="btn" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (Free 100/mo)</a>
-        <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_checker&amp;utm_medium=tool_cta&amp;utm_campaign=upgrade">Get Free API Key (100/mo · Pro $29/mo)</a>
+        <a class="btn" data-track-upgrade="querygate_checker_gh" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (Free 100/mo)</a>
+        <a class="btn btn-secondary" data-track-upgrade="querygate_checker_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_checker&amp;utm_medium=tool_cta&amp;utm_campaign=upgrade">Get Free API Key (100/mo · Pro $29/mo)</a>
       </p>
     </section>
 
     <footer>
-      <p>AlphaLab (Rift Phase) &middot; Zero production DB credentials accepted. <a href="pg16-lock-rewrite-benchmark.html">Read 20-Case Benchmark</a> &middot; <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+      <p>AlphaLab (Rift Phase) &middot; Zero production DB credentials accepted. <a href="pg16-lock-rewrite-benchmark.html">Read AlphaLab Benchmark</a> &middot; <a href="benchmark-cases-2026-12.json">Benchmark JSON</a> &middot; <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
     </footer>
   </main>
 
@@ -122,6 +139,12 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function track(eventName, dims) {
+      if (window.AlphaLabAnalytics && typeof window.AlphaLabAnalytics.track === "function") {
+        window.AlphaLabAnalytics.track(eventName, dims || {});
+      }
+    }
+
     function analyzeSQL(sql, pgVer, scale) {
       const s = sql.trim();
       const upper = s.toUpperCase().replace(/\s+/g, " ");
@@ -130,32 +153,30 @@
       const isLarge = scale === "large" || scale === "xlarge";
       const scaleTag = { small: "SMALL (<10 MB)", medium: "MEDIUM (~250 MB)", large: "LARGE (~12 GB)", xlarge: "XLARGE (60+ GB)" }[scale];
 
-      // 1. Compound ACCESS EXCLUSIVE + Table Rewrite rules
       const isAlterType = /ALTER\s+TABLE\s+[\w."]+\s+ALTER\s+COLUMN\s+[\w."]+\s+(?:SET\s+DATA\s+)?TYPE\s+(BIGINT|INT8|NUMERIC|DECIMAL|TEXT|TIMESTAMPTZ|JSONB)/i.test(upper);
       const isVolatileDefault = /ALTER\s+TABLE\s+[\w."]+\s+ADD\s+(?:COLUMN\s+)?[\w."]+.*DEFAULT\s+(?:GEN_RANDOM_UUID|UUID_GENERATE_V4|RANDOM|CLOCK_TIMESTAMP|NOW)\s*\(/i.test(upper);
       const isLegacyConstDefault = Number(pgVer) <= 11 && /ALTER\s+TABLE\s+[\w."]+\s+ADD\s+(?:COLUMN\s+)?[\w."]+.*NOT\s+NULL\s+DEFAULT/i.test(upper);
 
       if (isAlterType || isVolatileDefault || isLegacyConstDefault) {
         const cause = isAlterType
-          ? "ALTER COLUMN TYPE typically rewrites the entire heap and all indexes while holding an ACCESS EXCLUSIVE lock."
+          ? "ALTER COLUMN TYPE for non-binary-coercible changes typically rewrites the entire heap and all indexes while holding ACCESS EXCLUSIVE."
           : isVolatileDefault
-          ? "Volatile DEFAULT expression evaluates per row and triggers a full physical table rewrite under ACCESS EXCLUSIVE."
+          ? "Volatile DEFAULT expressions evaluate per existing row and trigger a physical table rewrite under ACCESS EXCLUSIVE."
           : "PostgreSQL <= 10/legacy physically rewrites existing rows on ADD COLUMN ... NOT NULL DEFAULT (metadata-only only in PG 11+).";
         findings.push({
           sev: "CRITICAL",
-          rule: "QGE004 + QG004 — Compound ACCESS EXCLUSIVE + Physical Rewrite",
-          text: `${cause} Even a brief lock queues every SELECT/INSERT/UPDATE behind the full table rewrite. Target scale context: ${scaleTag} (${isLarge ? "HIGH production queue-outage blast radius; empirical duration depends on I/O, triggers, and vacuum state" : "verify relfilenode & active traffic before deploy"}).`,
-          fix: "Use expand-and-contract: add nullable new column, dual-write/backfill in batches, swap cleanly, then validate NOT NULL with NOT VALID."
+          rule: "QGE004 + QG004 — Compound ACCESS EXCLUSIVE + Physical Rewrite Risk",
+          text: `${cause} Reads and writes queue behind the rewrite. Scale context: ${scaleTag} (${isLarge ? "high queue-outage blast radius; exact rewrite duration depends on live I/O, triggers, and bloat" : "verify relfilenode inside live PG sandbox before merge"}).`,
+          fix: "Use expand-and-contract: add nullable new column, backfill in throttled batches, swap cleanly, and add NOT VALID constraint."
         });
       }
 
-      // 2. CREATE / DROP INDEX without CONCURRENTLY
       if (/\bCREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(upper) && !/\bCONCURRENTLY\b/i.test(upper)) {
         findings.push({
           sev: "CRITICAL",
           rule: "QG001 — Blocking Index Creation (Missing CONCURRENTLY)",
-          text: "CREATE INDEX without CONCURRENTLY holds a SHARE lock, blocking all INSERT, UPDATE, and DELETE writes until the index build finishes.",
-          fix: "Use CREATE INDEX CONCURRENTLY (outside a transaction block) so concurrent reads and writes continue uninterrupted."
+          text: "CREATE INDEX without CONCURRENTLY acquires a SHARE lock, blocking all INSERT, UPDATE, and DELETE writes until the index build finishes.",
+          fix: "Use CREATE INDEX CONCURRENTLY (outside an explicit transaction block)."
         });
       }
       if (/\bDROP\s+INDEX\b/i.test(upper) && !/\bCONCURRENTLY\b/i.test(upper)) {
@@ -163,55 +184,51 @@
           sev: "HIGH",
           rule: "QG008 — Blocking DROP INDEX",
           text: "DROP INDEX without CONCURRENTLY acquires ACCESS EXCLUSIVE on the parent table.",
-          fix: "Use DROP INDEX CONCURRENTLY — AND run QueryGate EXPLAIN diff to verify no active query falls back to a sequential scan."
+          fix: "Use DROP INDEX CONCURRENTLY and verify EXPLAIN plans against your workload queries."
         });
       }
 
-      // 3. Direct SET NOT NULL or ADD FOREIGN KEY without NOT VALID
       if (/ALTER\s+COLUMN\s+[\w."]+\s+SET\s+NOT\s+NULL\b/i.test(upper) && !/NOT\s+VALID/i.test(upper)) {
         findings.push({
           sev: "HIGH",
           rule: "QG003 — Full Table Scan Under ACCESS EXCLUSIVE (SET NOT NULL)",
-          text: "Setting NOT NULL directly scans every row while blocking all reads and writes unless a validated CHECK constraint already proves non-nullability.",
-          fix: "Add CHECK (col IS NOT NULL) NOT VALID, run VALIDATE CONSTRAINT (SHARE UPDATE EXCLUSIVE only), then SET NOT NULL (instant metadata switch in PG 12+)."
+          text: "Setting NOT NULL directly scans every row while blocking reads and writes unless a validated CHECK constraint already guarantees non-nullability.",
+          fix: "Add CHECK (col IS NOT NULL) NOT VALID, run VALIDATE CONSTRAINT (SHARE UPDATE EXCLUSIVE), then SET NOT NULL (PG 12+)."
         });
       }
       if (/ADD\s+CONSTRAINT\b.*FOREIGN\s+KEY/i.test(upper) && !/NOT\s+VALID/i.test(upper)) {
         findings.push({
           sev: "CRITICAL",
           rule: "QG005 — Unvalidated Foreign Key Lock",
-          text: "Adding a FOREIGN KEY without NOT VALID acquires SHARE ROW EXCLUSIVE locks on BOTH parent and child tables across full validation.",
-          fix: "Add the foreign key with NOT VALID first, then run ALTER TABLE ... VALIDATE CONSTRAINT in a separate step."
+          text: "Adding a FOREIGN KEY without NOT VALID holds SHARE ROW EXCLUSIVE locks on both tables across full validation.",
+          fix: "Add the foreign key with NOT VALID first, then run VALIDATE CONSTRAINT separately."
         });
       }
 
-      // 4. Static blind spot reminder for DROP INDEX CONCURRENTLY
       if (/\bDROP\s+INDEX\s+CONCURRENTLY\b/i.test(upper)) {
         findings.push({
           sev: "HIGH",
-          rule: "STATIC BLIND SPOT — Query Plan Regression Requires Live EXPLAIN",
-          text: "Static SQL linters PASS this statement because CONCURRENTLY and lock_timeout look clean — yet in QueryGate's 20-case benchmark, both Squawk and MigrationPilot missed DROP INDEX CONCURRENTLY breaking indexed queries into 2.03x Seq Scans.",
-          fix: "Run QueryGate (GitHub Action or MCP) with your read-only workload SELECT queries so BEFORE/AFTER EXPLAIN catches Seq Scan spikes automatically."
+          rule: "STATIC BLIND SPOT — EXPLAIN Plan Check Requires Live PostgreSQL",
+          text: "Static lock rules pass this statement because CONCURRENTLY and lock_timeout look safe — yet in our AlphaLab-authored 20-case benchmark, static linters missed DROP INDEX CONCURRENTLY turning indexed lookups into Seq Scans (2.03x estimated planner cost).",
+          fix: "Run QueryGate (GitHub Action or MCP) with workload SELECT queries to inspect BEFORE/AFTER EXPLAIN (FORMAT JSON) plans."
         });
       }
 
-      // 5. Missing lock_timeout on DDL
       if (/\bALTER\s+TABLE\b/i.test(upper) && !hasLockTimeout && !/\bVALIDATE\s+CONSTRAINT\b/i.test(upper)) {
         findings.push({
           sev: "HIGH",
-          rule: "QG007 — Unbounded Lock Queue (Missing SET lock_timeout)",
-          text: "ALTER TABLE requests wait behind any long-running SELECT and then block all subsequent queries waiting in the lock queue.",
-          fix: "Prepend SET lock_timeout = '1500ms'; and retry cleanly in deployment orchestration if blocked."
+          rule: "QG007 — Missing SET lock_timeout",
+          text: "ALTER TABLE without lock_timeout waits behind active SELECTs while blocking all incoming reads/writes in the lock queue.",
+          fix: "Prepend SET lock_timeout = '1500ms'; and handle clean retries."
         });
       }
 
-      // Safe constant DEFAULT check note in PG 12+
       if (Number(pgVer) >= 12 && /ADD\s+(?:COLUMN\s+)?[\w."]+.*DEFAULT\b/i.test(upper) && !isVolatileDefault && findings.length === 0) {
         findings.push({
           sev: "PASS",
-          rule: "PG 11+ Fast Metadata Default Verified",
-          text: "Non-volatile constant DEFAULT avoids physical table rewrite on PostgreSQL 11+, unlike static rules that still emit false-positive warnings.",
-          fix: "Safe with lock_timeout set. Run live QueryGate PG sandbox to verify end-to-end against your target schema."
+          rule: "PG 11+ Fast Metadata Default Pattern",
+          text: "Constant DEFAULT avoids physical heap rewrite in PostgreSQL 11+, though static checks cannot validate triggers, views, or EXPLAIN plan impact.",
+          fix: "Run QueryGate sandbox in CI or MCP to verify against your full schema."
         });
       }
 
@@ -219,18 +236,17 @@
         findings.push({
           sev: "PASS",
           rule: "No Static Lock or Rewrite Hazards Detected",
-          text: "Looks clean statically. Note that static rules alone cannot verify before/after EXPLAIN query plans or custom trigger/view dependencies.",
-          fix: "Connect QueryGate in CI or Cursor/Claude MCP to confirm in an isolated ephemeral PG16 sandbox."
+          text: "Static browser rules found no hazards, but static rules do not execute PostgreSQL or verify BEFORE/AFTER EXPLAIN planner costs.",
+          fix: "Use QueryGate GitHub Action or MCP for empirical PG 11–18 verification."
         });
       }
 
       const hasCrit = findings.some((f) => f.sev === "CRITICAL");
       const hasHigh = findings.some((f) => f.sev === "HIGH");
-      const overall = hasCrit ? "CRITICAL" : hasHigh ? "HIGH_WARN" : "PASS";
-      return { overall, findings };
+      return { overall: hasCrit ? "CRITICAL" : hasHigh ? "HIGH_WARN" : "PASS", findings };
     }
 
-    function render() {
+    function render(presetTag) {
       const sql = $("sqlInput").value;
       const pgVer = $("pgVersion").value;
       const scale = $("tableScale").value;
@@ -238,42 +254,67 @@
 
       const badge = $("verdictBadge");
       if (res.overall === "CRITICAL") {
-        badge.textContent = "FAIL — CRITICAL RISK";
+        badge.textContent = "STATIC FAIL — CRITICAL RISK";
         badge.className = "badge sev-crit";
-        $("verdictSummary").textContent = "Blocking lock or compound ACCESS EXCLUSIVE + physical table rewrite hazard detected.";
+        $("verdictSummary").textContent = "Static DDL check detected a blocking lock or compound ACCESS EXCLUSIVE + physical table-rewrite pattern.";
       } else if (res.overall === "HIGH_WARN") {
-        badge.textContent = "WARN / REVIEW REQUIRED";
+        badge.textContent = "STATIC WARN — REVIEW / LIVE DB NEEDED";
         badge.className = "badge sev-high";
-        $("verdictSummary").textContent = "Lock amplification or live EXPLAIN blind spot detected — run QueryGate sandbox before merge.";
+        $("verdictSummary").textContent = "Lock amplification risk or static blind spot flagged — run empirical PostgreSQL verification before merging.";
       } else {
-        badge.textContent = "STATIC CHECK PASSED";
+        badge.textContent = "STATIC CHECK PASSED (NO LIVE DB RUN)";
         badge.className = "badge sev-pass";
-        $("verdictSummary").textContent = "No static rewrite or lock hazard detected. Use full QueryGate PG sandbox for EXPLAIN plan diffs.";
+        $("verdictSummary").textContent = "No static rewrite or lock hazard flagged. Connect QueryGate CI or MCP to run real PG sandbox + EXPLAIN verification.";
       }
 
-      $("findingsList").innerHTML = res.findings.map((f) => {
+      const listEl = $("findingsList");
+      const frag = document.createDocumentFragment();
+      for (const f of res.findings) {
         const cls = f.sev === "CRITICAL" ? "finding-crit" : f.sev === "HIGH" ? "finding-high" : "finding-pass";
-        return `
-          <div class="finding ${cls}">
-            <div><strong>${f.rule}</strong></div>
-            <div style="margin:6px 0;font-size:0.93rem;">${f.text}</div>
-            <div style="color:var(--muted);font-size:0.88rem;"><strong>Recommended fix:</strong> ${f.fix}</div>
-          </div>
-        `;
-      }).join("");
+        const box = document.createElement("div");
+        box.className = `finding ${cls}`;
+
+        const titleRow = document.createElement("div");
+        const titleStrong = document.createElement("strong");
+        titleStrong.textContent = f.rule;
+        const tag = document.createElement("span");
+        tag.className = "tag-static";
+        tag.textContent = "STATIC BROWSER RULE — NO LIVE DB";
+        titleRow.append(titleStrong, tag);
+
+        const body = document.createElement("div");
+        body.style.margin = "6px 0";
+        body.style.fontSize = "0.93rem";
+        body.textContent = f.text;
+
+        const fixDiv = document.createElement("div");
+        fixDiv.style.color = "var(--muted)";
+        fixDiv.style.fontSize = "0.88rem";
+        const fixLabel = document.createElement("strong");
+        fixLabel.textContent = "Recommended fix: ";
+        fixDiv.append(fixLabel, document.createTextNode(f.fix));
+
+        box.append(titleRow, body, fixDiv);
+        frag.appendChild(box);
+      }
+      listEl.replaceChildren(frag);
+      if (presetTag) {
+        track("migration_checked", { tool: "querygate_checker", preset_or_currency: presetTag });
+      }
     }
 
     document.querySelectorAll(".preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        $("sqlInput").value = PRESETS[btn.dataset.preset] || PRESETS.alter_type;
-        render();
+        const key = btn.dataset.preset || "alter_type";
+        $("sqlInput").value = PRESETS[key] || PRESETS.alter_type;
+        render(key);
       });
     });
-    $("checkBtn").addEventListener("click", render);
-    $("pgVersion").addEventListener("change", render);
-    $("tableScale").addEventListener("change", render);
+    $("checkBtn").addEventListener("click", () => render("custom_sql"));
+    $("pgVersion").addEventListener("change", () => render("pg_version_change"));
+    $("tableScale").addEventListener("change", () => render("scale_change"));
     $("sqlInput").value = PRESETS.alter_type;
-    render();
+    render("");
   })();
   </script>
 </body>

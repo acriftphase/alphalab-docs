@@ -3,25 +3,45 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Free Stripe Payout Reconciler (100% In-Browser) — LedgerPulse</title>
-  <meta name="description" content="Drop a Stripe Balance Transactions CSV to reconcile payout discrepancies (fees, refunds, $15 disputes, FX) and download a penny-exact balanced debit/credit journal. 100% client-side, zero login." />
+  <title>Free Stripe Payout Reconciler (100% Client-Side ISO-4217 Tool) — LedgerPulse</title>
+  <meta name="description" content="Reconcile a Stripe Balance Transactions CSV 100% in-browser with exact ISO-4217 minor-unit math, mixed-currency checks, payout variance guards, and balanced debit/credit CSV exports." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free Stripe Payout Reconciler (100% In-Browser) — LedgerPulse" />
+  <meta property="og:description" content="Client-side Stripe payout reconciler with ISO-4217 integer math, payout verification guards, and formula-safe journal CSV exports. Zero logins." />
+  <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LedgerPulse Free Browser Stripe Payout Reconciler",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web Browser (100% Client-Side)",
+    "url": "https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+  }
+  </script>
+  <script defer src="../assets/analytics.js"></script>
   <style>
     .tool-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 20px 0; }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
     textarea { width: 100%; min-height: 130px; background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
     select, input[type="file"] { background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 0.9rem; }
     button.btn { border: none; cursor: pointer; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
     button.btn-secondary { border: 1px solid var(--border); cursor: pointer; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
     .kpi { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .kpi .label { color: var(--muted); font-size: 0.8rem; }
-    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .good { color: var(--good); }
     .warn { color: var(--warn); }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .err { color: #f87171; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
     .badge-ok { background: rgba(34, 197, 94, 0.14); color: var(--good); border: 1px solid rgba(34, 197, 94, 0.35); }
     .badge-warn { background: rgba(234, 179, 8, 0.14); color: var(--warn); border: 1px solid rgba(234, 179, 8, 0.35); }
+    .badge-err { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
     .hidden { display: none; }
   </style>
 </head>
@@ -33,54 +53,60 @@
         <a href="index.html">LedgerPulse</a>
         <a href="reconciler.html"><strong>Free Reconciler</strong></a>
         <a href="stripe-payout-doesnt-match-quickbooks.html">Mismatch Guide</a>
-        <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Synder &amp; A2X</a>
+        <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Sync Suites</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
       </div>
     </div>
   </nav>
   <main class="wrap">
     <h1>Free Stripe Payout Reconciler</h1>
-    <p class="sub">See why your Stripe bank deposit does not match gross sales — and generate a balanced debit/credit journal entry in 10 seconds.</p>
+    <p class="sub">See why a Stripe payout deposit differs from gross sales — and check a balanced debit/credit journal 100% locally in your browser.</p>
 
     <div class="notice">
-      <strong>100% Client-Side Privacy:</strong> Calculations run strictly inside your browser using integer-cent precision. Your Stripe CSV never leaves your machine, requires zero logins, and never touches any bank or Stripe API key.
+      <strong>100% Client-Side Privacy &amp; Exact Minor-Unit Math:</strong> Calculations run strictly inside your browser using ISO-4217 integer <code>BigInt</code> arithmetic (zero floating-point drift). Your CSV never leaves your device and never uses bank or Stripe API keys.
     </div>
 
     <section class="tool-box">
       <h2 style="margin-top:0;">1. Upload or Paste Stripe Balance Transactions CSV</h2>
-      <p style="color:var(--muted);font-size:0.92rem;">In Stripe Dashboard go to <strong>Balances &rarr; All activity &rarr; Export (CSV)</strong> (include <em>Amount</em>, <em>Fee</em>, <em>Net</em>, <em>Type</em>, <em>Currency</em>, and optional <em>Automatic Payout ID</em>).</p>
+      <p style="color:var(--muted);font-size:0.92rem;">In Stripe Dashboard go to <strong>Balances &rarr; All activity &rarr; Export (CSV)</strong> (include <em>Amount</em>, <em>Fee</em>, <em>Net</em>, <em>Type</em>, <em>Currency</em>, and optional <em>id</em> / <em>Automatic Payout ID</em>).</p>
       <div class="controls">
-        <input type="file" id="csvFile" accept=".csv,text/csv" />
+        <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Upload Stripe Balance Transactions CSV" />
         <button type="button" class="btn" id="loadSampleBtn">Load Sample Mismatch Payout</button>
         <button type="button" class="btn btn-secondary" id="reconcileBtn">Reconcile CSV</button>
         <button type="button" class="btn btn-secondary" id="clearBtn">Clear</button>
       </div>
-      <textarea id="csvInput" placeholder="Paste Stripe Balance Transactions CSV rows here (or click 'Load Sample Mismatch Payout')..."></textarea>
-      <div class="controls hidden" id="payoutFilterWrap">
-        <label for="payoutSelect"><strong>Filter Payout Batch:</strong></label>
-        <select id="payoutSelect"></select>
+      <textarea id="csvInput" aria-label="Stripe CSV input" placeholder="Paste Stripe Balance Transactions CSV rows here (or click 'Load Sample Mismatch Payout')..."></textarea>
+      <div class="controls">
+        <span id="payoutFilterWrap" class="hidden">
+          <label for="payoutSelect"><strong>Filter Payout Batch:</strong></label>
+          <select id="payoutSelect"></select>
+        </span>
+        <span id="currencyFilterWrap" class="hidden">
+          <label for="currencySelect"><strong>Filter Currency (Single Currency Required):</strong></label>
+          <select id="currencySelect"></select>
+        </span>
       </div>
-      <p id="parseError" class="warn hidden"></p>
+      <p id="parseError" class="err hidden"></p>
     </section>
 
     <section class="tool-box hidden" id="resultsBox">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-        <h2 style="margin:0;">2. Signed Discrepancy Bridge (<span id="resCurrency">USD</span>)</h2>
-        <span id="balanceBadge" class="badge badge-ok">BALANCED DEBITS = CREDITS</span>
+        <h2 style="margin:0;">2. Signed Activity Bridge (<span id="resCurrency">USD</span>)</h2>
+        <span id="balanceBadge" class="badge badge-warn">CALCULATED ACTIVITY</span>
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi"><div class="label">Gross Sales</div><div class="val" id="kGross">$0.00</div></div>
+        <div class="kpi"><div class="label">Gross Charges</div><div class="val" id="kGross">$0.00</div></div>
         <div class="kpi"><div class="label">Stripe Fees</div><div class="val warn" id="kFees">$0.00</div></div>
         <div class="kpi"><div class="label">Refunds</div><div class="val warn" id="kRefunds">$0.00</div></div>
-        <div class="kpi"><div class="label">Disputes &amp; $15 Fees</div><div class="val warn" id="kDisputes">$0.00</div></div>
-        <div class="kpi"><div class="label">FX / Other Adjustments</div><div class="val" id="kAdj">$0.00</div></div>
-        <div class="kpi"><div class="label">Net Bank Deposit</div><div class="val good" id="kNet">$0.00</div></div>
+        <div class="kpi"><div class="label">Disputes &amp; Fees</div><div class="val warn" id="kDisputes">$0.00</div></div>
+        <div class="kpi"><div class="label">FX / Taxes / Other</div><div class="val" id="kAdj">$0.00</div></div>
+        <div class="kpi"><div class="label" id="kNetLabel">Calculated Net Deposit</div><div class="val good" id="kNet">$0.00</div></div>
       </div>
 
-      <p id="varianceNote" style="font-size:0.92rem;color:var(--muted);"></p>
+      <p id="varianceNote" style="font-size:0.93rem;"></p>
 
-      <h3>Balanced Double-Entry Journal Preview</h3>
+      <h3>Double-Entry Journal Preview</h3>
       <table>
         <thead>
           <tr><th>Account Code &amp; Name</th><th>Category</th><th>Debit</th><th>Credit</th></tr>
@@ -88,7 +114,7 @@
         <tbody id="journalBody"></tbody>
         <tfoot>
           <tr>
-            <th colspan="2">Totals Verification</th>
+            <th colspan="2">Arithmetic Totals</th>
             <th id="tDebit">$0.00</th>
             <th id="tCredit">$0.00</th>
           </tr>
@@ -96,28 +122,47 @@
       </table>
 
       <div class="controls">
-        <button type="button" class="btn" id="downloadCsvBtn">Download Balanced Journal CSV</button>
+        <button type="button" class="btn" id="downloadCsvBtn">Download Journal CSV</button>
         <a class="btn btn-secondary" href="stripe-quickbooks-desktop-iif-payout-export.html">QBO / QBD (.iif) / Xero Import Guide</a>
       </div>
+      <p class="notice" style="margin-bottom:0;">
+        <strong>Verification &amp; Accounting Notice:</strong> Balanced Debits = Credits checks only mathematical equality across the rows you supplied. It does <em>not</em> verify bank-statement receipt, revenue recognition timing, tax compliance, or chart-of-accounts mapping, and CSV export is blocked if an explicit CSV <code>payout</code> row disagrees with calculated net activity.
+      </p>
     </section>
 
     <section class="card" style="margin-top:24px;">
-      <h2>Need Automated Multi-Payout Clearing, Dispute Tracking &amp; QBO/Xero/IIF?</h2>
-      <p>This browser tool reconciles one snapshot manually. <strong>LedgerPulse</strong> automates full month-end payout matching, cross-month accruals, duplicate retry detection, and formula-safe QuickBooks/Xero/IIF exports — natively inside <strong>Stripe Dashboard</strong> or via <strong>MCP</strong> (Claude, Cursor, ChatGPT).</p>
+      <h2>Need Automated Multi-Payout Reconciliation, Cross-Month Accruals &amp; QBO / Xero / <code>.iif</code>?</h2>
+      <p>Use <strong>LedgerPulse MCP</strong> today (automated checkout, API key provisioning, and self-service cancellation via <strong>MCPize</strong>) across Claude, Cursor, or ChatGPT. <em>Native Stripe App Marketplace listing (<code>com.riftphase.ledgerpulse</code> v0.2.2) is submitted and currently pending Stripe review.</em></p>
       <p><strong>Free Tier:</strong> $0/mo (50 calls) &middot; <strong>Pro:</strong> $29/mo (1,500 calls) &middot; <strong>Team:</strong> $79/mo (10,000 calls)</p>
       <p>
-        <a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_reconciler&amp;utm_medium=tool_cta&amp;utm_campaign=upgrade">Get Automated LedgerPulse ($0 Free / $29 Pro)</a>
-        <a class="btn btn-secondary" href="index.html">Read Full Docs &amp; MCP Setup</a>
+        <a class="btn" data-track-upgrade="ledgerpulse_reconciler" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_reconciler&amp;utm_medium=tool_cta&amp;utm_campaign=upgrade">Get Automated LedgerPulse on MCPize ($0 Free / $29 Pro)</a>
+        <a class="btn btn-secondary" href="index.html">Read Docs &amp; MCP Setup</a>
       </p>
     </section>
 
     <footer>
-      <p>AlphaLab (Rift Phase) &middot; Advisory computational tool only; verify account codes before posting to your general ledger. <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+      <p>AlphaLab (Rift Phase) &middot; Computational aid only; review account codes before posting. <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
     </footer>
   </main>
 
   <script>
   (function () {
+    const CURRENCY_MINOR_UNITS = {
+      BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0,
+      MGA: 0, PYG: 0, RWF: 0, UGX: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+      BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3
+    };
+
+    const SUPPORTED_TYPES = new Set([
+      "charge", "payment",
+      "refund", "payment_refund",
+      "payout", "payout_cancel", "payout_failure",
+      "stripe_fee", "network_cost", "fee",
+      "adjustment", "dispute", "dispute_reversal", "dispute_fee",
+      "tax", "reserve_transaction", "transfer",
+      "application_fee", "application_fee_refund", "other_adjustment"
+    ]);
+
     const SAMPLE_CSV = [
       "id,Type,Reporting Category,Amount,Fee,Net,Currency,Automatic Payout ID,Created date (UTC),Description",
       "txn_1001,charge,charge,4500.00,130.80,4369.20,usd,po_9001,2026-12-01 09:12:00,Annual Plan Inv #410",
@@ -132,7 +177,19 @@
     const $ = (id) => document.getElementById(id);
     let parsedRows = [];
     let latestJournal = [];
-    let latestMeta = { currency: "USD", payoutId: "ALL" };
+    let latestMeta = { currency: "USD", payoutId: "ALL", verifiedState: "unverified", exportAllowed: false };
+
+    function track(eventName, dims) {
+      if (window.AlphaLabAnalytics && typeof window.AlphaLabAnalytics.track === "function") {
+        window.AlphaLabAnalytics.track(eventName, dims || {});
+      }
+    }
+
+    function minorUnitsFor(currency) {
+      return Object.prototype.hasOwnProperty.call(CURRENCY_MINOR_UNITS, currency)
+        ? CURRENCY_MINOR_UNITS[currency]
+        : 2;
+    }
 
     function parseCSV(text) {
       const rows = [];
@@ -159,6 +216,7 @@
           cur += ch;
         }
       }
+      if (inQuotes) throw new Error("Malformed CSV: unterminated quoted field.");
       if (cur !== "" || row.length > 0) {
         row.push(cur);
         if (row.some((c) => c.trim() !== "")) rows.push(row);
@@ -166,26 +224,49 @@
       return rows;
     }
 
-    function toCents(raw) {
-      if (raw === undefined || raw === null) return 0;
-      const cleaned = String(raw).trim().replace(/[$,\s]/g, "");
-      if (!cleaned) return 0;
-      const num = Number(cleaned);
-      if (!Number.isFinite(num)) return NaN;
-      return Math.round(num * 100);
+    function parseDecimalToMinor(raw, minorUnits) {
+      if (raw === undefined || raw === null) return 0n;
+      let s = String(raw).trim().replace(/,/g, "");
+      if (!s) return 0n;
+      let neg = false;
+      if (s.startsWith("-")) { neg = true; s = s.slice(1).trim(); }
+      else if (s.startsWith("+")) { s = s.slice(1).trim(); }
+      if (!/^\d+(?:\.\d+)?$/.test(s)) {
+        throw new Error(`Invalid monetary number "${String(raw).trim()}" (only base-10 decimals supported).`);
+      }
+      const parts = s.split(".");
+      const whole = parts[0];
+      const frac = parts[1] || "";
+      if (frac.length > minorUnits) {
+        throw new Error(`Excess decimal precision "${String(raw).trim()}" for ${minorUnits}-decimal currency.`);
+      }
+      const paddedFrac = frac.padEnd(minorUnits, "0");
+      const mag = BigInt(whole + paddedFrac);
+      return neg && mag !== 0n ? -mag : mag;
     }
 
-    function fmtCents(cents, currency) {
-      const sign = cents < 0 ? "-" : "";
-      const abs = Math.abs(cents);
-      const val = (abs / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const sym = currency === "USD" ? "$" : currency + " ";
-      return sign + sym + val;
+    function formatMinor(centsBig, currency, includeSymbol = true) {
+      const minor = minorUnitsFor(currency);
+      const neg = centsBig < 0n;
+      const abs = neg ? -centsBig : centsBig;
+      const raw = abs.toString();
+      let numStr;
+      if (minor === 0) {
+        numStr = raw.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      } else {
+        const padded = raw.padStart(minor + 1, "0");
+        const intPart = padded.slice(0, -minor).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        const fracPart = padded.slice(-minor);
+        numStr = `${intPart}.${fracPart}`;
+      }
+      if (!includeSymbol) return (neg ? "-" : "") + numStr;
+      const sym = currency === "USD" ? "$" : `${currency} `;
+      return (neg ? "-" : "") + sym + numStr;
     }
 
     function safeCsvCell(val) {
       const s = String(val ?? "");
-      const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+      const safe = (/^[=+\-@\t\r]/.test(s) || /^[=+\-@\t\r]/.test(s.trimStart())) ? "'" + s : s;
       return '"' + safe.replace(/"/g, '""') + '"';
     }
 
@@ -193,11 +274,36 @@
       return h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
     }
 
+    function populateSelectSafe(selectEl, values, allLabel, currentVal) {
+      const frag = document.createDocumentFragment();
+      for (const v of values) {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        frag.appendChild(opt);
+      }
+      if (allLabel) {
+        const allOpt = document.createElement("option");
+        allOpt.value = "__ALL__";
+        allOpt.textContent = allLabel;
+        frag.appendChild(allOpt);
+      }
+      selectEl.replaceChildren(frag);
+      if (currentVal && Array.from(selectEl.options).some((o) => o.value === currentVal)) {
+        selectEl.value = currentVal;
+      } else if (selectEl.options.length > 0) {
+        selectEl.selectedIndex = 0;
+      }
+    }
+
     function parseStripeRows(text) {
       const grid = parseCSV(text);
       if (grid.length < 2) throw new Error("Need a CSV header row plus at least one transaction row.");
-      const headers = grid[0].map(normHeader);
+      const rawHeaders = grid[0];
+      const headers = rawHeaders.map(normHeader);
       const findCol = (cands) => headers.findIndex((h) => cands.includes(h));
+
+      const idxId = findCol(["id", "balance_transaction_id", "txn_id"]);
       const idxType = findCol(["type", "transaction_type"]);
       const idxCat = findCol(["reporting_category", "category"]);
       const idxAmt = findCol(["amount", "gross", "gross_amount"]);
@@ -207,30 +313,72 @@
       const idxPo = findCol(["automatic_payout_id", "payout_id", "payout"]);
       const idxDesc = findCol(["description"]);
 
-      if (idxAmt === -1 || (idxType === -1 && idxCat === -1)) {
-        throw new Error("Missing required Stripe CSV columns (need Type/Reporting Category and Amount).");
+      if (idxAmt === -1 || idxCur === -1 || (idxType === -1 && idxCat === -1)) {
+        throw new Error("Missing required Stripe CSV columns (require Currency, Amount, and Type or Reporting Category).");
       }
+
+      const seenIds = new Set();
       const out = [];
       for (let i = 1; i < grid.length; i++) {
         const r = grid[i];
-        const amt = toCents(r[idxAmt]);
-        const fee = idxFee !== -1 ? toCents(r[idxFee]) : 0;
-        const net = idxNet !== -1 ? toCents(r[idxNet]) : (amt - fee);
-        if (Number.isNaN(amt) || Number.isNaN(fee) || Number.isNaN(net)) {
-          throw new Error("Non-numeric monetary value on CSV row " + (i + 1) + ".");
+        if (r.length !== rawHeaders.length) {
+          throw new Error(`CSV structural mismatch on row ${i + 1}: expected ${rawHeaders.length} columns, found ${r.length}.`);
         }
+        const rowId = idxId !== -1 ? r[idxId].trim() : "";
+        if (rowId) {
+          if (seenIds.has(rowId)) {
+            throw new Error(`Duplicate transaction id "${rowId}" detected on row ${i + 1}. Deduplicate exports before reconciling.`);
+          }
+          seenIds.add(rowId);
+        }
+        const cur = r[idxCur].trim().toUpperCase();
+        if (!/^[A-Z]{3}$/.test(cur)) {
+          throw new Error(`Missing or invalid ISO-4217 3-letter currency on row ${i + 1}.`);
+        }
+        const typeVal = idxType !== -1 ? r[idxType].trim().toLowerCase() : "";
+        const catVal = idxCat !== -1 ? r[idxCat].trim().toLowerCase() : "";
+        const kind = catVal || typeVal;
+        if (!kind) {
+          throw new Error(`Missing transaction Type / Reporting Category on row ${i + 1}.`);
+        }
+        if ((typeVal && !SUPPORTED_TYPES.has(typeVal)) || (catVal && !SUPPORTED_TYPES.has(catVal))) {
+          throw new Error(`Unsupported Stripe transaction type "${typeVal || catVal}" on row ${i + 1}. Use LedgerPulse MCP for extended settlement types.`);
+        }
+
+        const minor = minorUnitsFor(cur);
+        const amtRaw = r[idxAmt].trim();
+        if (!amtRaw) throw new Error(`Missing Amount on row ${i + 1}.`);
+        const amt = parseDecimalToMinor(amtRaw, minor);
+        const fee = idxFee !== -1 && r[idxFee].trim() !== "" ? parseDecimalToMinor(r[idxFee], minor) : 0n;
+        const net = idxNet !== -1 && r[idxNet].trim() !== "" ? parseDecimalToMinor(r[idxNet], minor) : (amt - fee);
+        if (idxNet !== -1 && r[idxNet].trim() !== "" && net !== (amt - fee)) {
+          throw new Error(`Row ${i + 1} fails net = amount - fee integrity (${r[idxNet]} != ${amt - fee}).`);
+        }
+
         out.push({
-          type: (idxType !== -1 ? r[idxType] : "").trim().toLowerCase(),
-          cat: (idxCat !== -1 ? r[idxCat] : "").trim().toLowerCase(),
+          id: rowId,
+          type: typeVal,
+          cat: catVal,
           amt,
           fee,
           net,
-          cur: ((idxCur !== -1 ? r[idxCur] : "USD") || "USD").trim().toUpperCase(),
-          payoutId: (idxPo !== -1 ? r[idxPo] : "").trim() || "UNASSIGNED",
+          cur,
+          payoutId: (idxPo !== -1 ? r[idxPo].trim() : "") || "UNASSIGNED",
           desc: (idxDesc !== -1 ? r[idxDesc] : "").trim().toLowerCase(),
         });
       }
       return out;
+    }
+
+    function showBlocked(msg) {
+      const errEl = $("parseError");
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+      $("resultsBox").classList.add("hidden");
+      $("downloadCsvBtn").disabled = true;
+      latestJournal = [];
+      latestMeta.exportAllowed = false;
+      track("reconcile_blocked", { tool: "ledgerpulse_reconciler" });
     }
 
     function renderReconciliation() {
@@ -244,130 +392,192 @@
       try {
         parsedRows = parseStripeRows(raw);
       } catch (e) {
-        errEl.textContent = e.message;
-        errEl.classList.remove("hidden");
-        $("resultsBox").classList.add("hidden");
+        showBlocked(e.message);
         return;
       }
 
-      const payouts = [...new Set(parsedRows.map((r) => r.payoutId).filter((p) => p && p !== "UNASSIGNED"))];
-      const wrap = $("payoutFilterWrap");
-      const sel = $("payoutSelect");
+      // 1. Payout batch selector (safe DOM)
+      const payouts = [...new Set(parsedRows.map((r) => r.payoutId).filter((p) => p !== "UNASSIGNED"))];
+      const poWrap = $("payoutFilterWrap");
+      const poSel = $("payoutSelect");
       if (payouts.length > 1) {
-        const prev = sel.value;
-        sel.innerHTML = payouts.map((p) => `<option value="${p}">${p}</option>`).join("") + '<option value="__ALL__">All Rows Combined</option>';
-        sel.value = payouts.includes(prev) ? prev : payouts[0];
-        wrap.classList.remove("hidden");
+        populateSelectSafe(poSel, payouts, "All Rows Combined", poSel.value);
+        poWrap.classList.remove("hidden");
       } else {
-        wrap.classList.add("hidden");
-        sel.innerHTML = "";
+        poWrap.classList.add("hidden");
+        poSel.replaceChildren();
+      }
+      const activePayout = payouts.length > 1 ? poSel.value : (payouts[0] || "__ALL__");
+      let rows = activePayout === "__ALL__" ? parsedRows : parsedRows.filter((r) => r.payoutId === activePayout);
+
+      // 2. Mixed-currency guard (safe DOM)
+      const currencies = [...new Set(rows.map((r) => r.cur))];
+      const curWrap = $("currencyFilterWrap");
+      const curSel = $("currencySelect");
+      if (currencies.length > 1) {
+        populateSelectSafe(curSel, currencies, "All Currencies (Blocked)", curSel.value || "__ALL__");
+        curWrap.classList.remove("hidden");
+        if (curSel.value === "__ALL__" || !currencies.includes(curSel.value)) {
+          showBlocked(`Mixed currencies detected (${currencies.join(", ")}). Select a single currency in the filter above to reconcile without cross-currency errors.`);
+          return;
+        }
+        rows = rows.filter((r) => r.cur === curSel.value);
+      } else {
+        curWrap.classList.add("hidden");
+        curSel.replaceChildren();
       }
 
-      const activePayout = payouts.length > 1 ? sel.value : (payouts[0] || "__ALL__");
-      const rows = activePayout === "__ALL__" ? parsedRows : parsedRows.filter((r) => r.payoutId === activePayout);
-      const currency = (rows[0] && rows[0].cur) || "USD";
-
-      let grossCharges = 0;
-      let processingFees = 0;
-      let refunds = 0;
-      let disputesNet = 0; // negative = lost dispute net impact (or positive = won reversal)
-      let otherAdj = 0;
-      let explicitPayoutRow = 0;
-      let hasExplicitPayout = false;
+      const currency = rows[0].cur;
+      let grossCharges = 0n;
+      let processingFees = 0n;
+      let refunds = 0n;
+      let disputesNet = 0n;
+      let otherAdj = 0n;
+      let explicitPayoutTotal = 0n;
+      let payoutRowCount = 0;
 
       for (const r of rows) {
         const kind = r.cat || r.type;
-        if (r.type === "payout" || kind === "payout") {
-          hasExplicitPayout = true;
-          explicitPayoutRow += -r.net; // Stripe payout rows have negative net leaving Stripe balance
+        if (r.type === "payout" || kind === "payout" || kind === "payout_cancel" || kind === "payout_failure") {
+          if (r.type === "payout" || kind === "payout") {
+            payoutRowCount += 1;
+            explicitPayoutTotal += -r.net;
+          } else {
+            otherAdj += r.net;
+          }
           continue;
         }
         if (kind.includes("dispute") || r.desc.includes("dispute") || r.desc.includes("chargeback")) {
-          disputesNet += (r.amt - r.fee); // includes $15 dispute fee without double-counting in processingFees
-        } else if (r.type === "charge" || kind === "charge") {
+          disputesNet += (r.amt - r.fee);
+        } else if (r.type === "charge" || kind === "charge" || r.type === "payment" || kind === "payment") {
           grossCharges += r.amt;
           processingFees += r.fee;
-        } else if (r.type === "refund" || kind === "refund") {
-          refunds += -r.amt; // positive deduction count
+        } else if (r.type === "refund" || kind === "refund" || kind === "payment_refund") {
+          refunds += -r.amt;
           processingFees += r.fee;
         } else if (r.type === "stripe_fee" || kind === "network_cost" || kind === "fee") {
-          processingFees += (-r.amt + r.fee); // standalone stripe_fee rows have negative amount
+          processingFees += (-r.amt + r.fee);
         } else {
-          otherAdj += r.amt;
-          processingFees += r.fee;
+          otherAdj += (r.amt - r.fee);
         }
       }
 
       const computedNetDeposit = grossCharges - processingFees - refunds + disputesNet + otherAdj;
+      const hasExplicitPayout = payoutRowCount > 0;
+      const variance = hasExplicitPayout ? (explicitPayoutTotal - computedNetDeposit) : 0n;
+      const varianceBlocked = hasExplicitPayout && variance !== 0n;
 
       $("resCurrency").textContent = currency;
-      $("kGross").textContent = fmtCents(grossCharges, currency);
-      $("kFees").textContent = fmtCents(-processingFees, currency);
-      $("kRefunds").textContent = fmtCents(-refunds, currency);
-      $("kDisputes").textContent = fmtCents(disputesNet, currency);
-      $("kAdj").textContent = fmtCents(otherAdj, currency);
-      $("kNet").textContent = fmtCents(computedNetDeposit, currency);
+      $("kGross").textContent = formatMinor(grossCharges, currency);
+      $("kFees").textContent = formatMinor(-processingFees, currency);
+      $("kRefunds").textContent = formatMinor(-refunds, currency);
+      $("kDisputes").textContent = formatMinor(disputesNet, currency);
+      $("kAdj").textContent = formatMinor(otherAdj, currency);
+      $("kNetLabel").textContent = hasExplicitPayout ? "Verified Net Payout" : "Calculated Net Activity";
+      $("kNet").textContent = formatMinor(computedNetDeposit, currency);
 
       const bridgeGap = grossCharges - computedNetDeposit;
-      let vText = `Gross charges (${fmtCents(grossCharges, currency)}) minus ${fmtCents(bridgeGap, currency)} in fees, refunds, disputes, and adjustments equals net deposit ${fmtCents(computedNetDeposit, currency)}.`;
-      if (hasExplicitPayout && explicitPayoutRow !== computedNetDeposit) {
-        vText += ` Warning: CSV payout row (${fmtCents(explicitPayoutRow, currency)}) differs from activity sum by ${fmtCents(explicitPayoutRow - computedNetDeposit, currency)} (check prior-period carryover or reserve holds).`;
-      } else if (hasExplicitPayout) {
-        vText += ` Matches Stripe payout row ${fmtCents(explicitPayoutRow, currency)} to the cent ($0.00 variance).`;
-      }
-      $("varianceNote").textContent = vText;
+      const badge = $("balanceBadge");
+      const vNote = $("varianceNote");
+      const dlBtn = $("downloadCsvBtn");
 
-      // Build balanced double-entry journal lines
+      if (varianceBlocked) {
+        badge.textContent = "PAYOUT VARIANCE DETECTED — EXPORT BLOCKED";
+        badge.className = "badge badge-err";
+        vNote.className = "err";
+        vNote.textContent = `BLOCKED: CSV payout row totals ${formatMinor(explicitPayoutTotal, currency)}, which differs from calculated activity ${formatMinor(computedNetDeposit, currency)} by ${formatMinor(variance, currency)}. Journal export disabled until missing carryover, reserve, or duplicate rows are resolved.`;
+        dlBtn.disabled = true;
+      } else if (hasExplicitPayout) {
+        badge.textContent = `VERIFIED AGAINST PAYOUT ROW (${formatMinor(0n, currency)} VARIANCE)`;
+        badge.className = "badge badge-ok";
+        vNote.className = "";
+        vNote.textContent = `Gross charges (${formatMinor(grossCharges, currency)}) minus ${formatMinor(bridgeGap, currency)} in fees, refunds, disputes, and adjustments matches the CSV payout row (${formatMinor(explicitPayoutTotal, currency)}) with zero variance.`;
+        dlBtn.disabled = false;
+      } else {
+        badge.textContent = "CALCULATED ONLY (NO PAYOUT ROW IN CSV — UNVERIFIED)";
+        badge.className = "badge badge-warn";
+        vNote.className = "warn";
+        vNote.textContent = `Calculated activity net is ${formatMinor(computedNetDeposit, currency)}. No explicit "payout" row was present in the CSV — confirm this deposit amount matches your Stripe payout/bank statement before importing.`;
+        dlBtn.disabled = false;
+      }
+
       const lines = [];
       const addLine = (acct, cat, signedDebitPos) => {
-        if (signedDebitPos === 0) return;
+        if (signedDebitPos === 0n) return;
         lines.push({
           acct,
           cat,
-          debit: signedDebitPos > 0 ? signedDebitPos : 0,
-          credit: signedDebitPos < 0 ? -signedDebitPos : 0,
+          debit: signedDebitPos > 0n ? signedDebitPos : 0n,
+          credit: signedDebitPos < 0n ? -signedDebitPos : 0n,
         });
       };
 
-      addLine("1010 Checking / Stripe Clearing Deposit", "Net Bank Payout", computedNetDeposit);
+      addLine("1010 Checking / Stripe Clearing Deposit", hasExplicitPayout ? "Verified Payout" : "Calculated Deposit", computedNetDeposit);
       addLine("4000 Gross Sales Revenue", "Stripe Gross Charges", -grossCharges);
       addLine("5100 Merchant Processing Fees", "Stripe Fees & Assessments", processingFees);
       addLine("4100 Sales Refunds & Allowances", "Customer Refunds", refunds);
-      addLine("5200 Chargebacks & Dispute Fees", "Disputes & $15 Dispute Fees", -disputesNet);
-      addLine("5300 FX / Settlement Adjustments", "Other Adjustments", -otherAdj);
+      addLine("5200 Chargebacks & Dispute Fees", "Disputes & Dispute Fees", -disputesNet);
+      addLine("5300 Taxes / Reserves / FX Adjustments", "Other Adjustments", -otherAdj);
 
-      const sumDebit = lines.reduce((s, l) => s + l.debit, 0);
-      const sumCredit = lines.reduce((s, l) => s + l.credit, 0);
-      const balanced = sumDebit === sumCredit;
+      const sumDebit = lines.reduce((s, l) => s + l.debit, 0n);
+      const sumCredit = lines.reduce((s, l) => s + l.credit, 0n);
+      const balanced = sumDebit === sumCredit && !varianceBlocked;
 
       latestJournal = lines;
-      latestMeta = { currency, payoutId: activePayout === "__ALL__" ? "all_activity" : activePayout };
+      latestMeta = {
+        currency,
+        payoutId: activePayout === "__ALL__" ? "all_activity" : activePayout,
+        verifiedState: hasExplicitPayout ? (varianceBlocked ? "variance_blocked" : "verified_payout") : "calculated_activity_unverified",
+        exportAllowed: balanced,
+      };
+      if (!balanced) dlBtn.disabled = true;
 
-      $("journalBody").innerHTML = lines.map((l) => `
-        <tr>
-          <td><strong>${l.acct}</strong></td>
-          <td>${l.cat}</td>
-          <td>${l.debit ? fmtCents(l.debit, currency) : ""}</td>
-          <td>${l.credit ? fmtCents(l.credit, currency) : ""}</td>
-        </tr>
-      `).join("");
-      $("tDebit").textContent = fmtCents(sumDebit, currency);
-      $("tCredit").textContent = fmtCents(sumCredit, currency);
-      $("balanceBadge").textContent = balanced ? "BALANCED DEBITS = CREDITS ($0.00 DIFF)" : "OUT OF BALANCE";
-      $("balanceBadge").className = "badge " + (balanced ? "badge-ok" : "badge-warn");
+      // Safe DOM table construction (zero innerHTML on parsed data)
+      const tbody = $("journalBody");
+      const tFrag = document.createDocumentFragment();
+      for (const l of lines) {
+        const tr = document.createElement("tr");
+        const tdAcct = document.createElement("td");
+        const strong = document.createElement("strong");
+        strong.textContent = l.acct;
+        tdAcct.appendChild(strong);
+
+        const tdCat = document.createElement("td");
+        tdCat.textContent = l.cat;
+
+        const tdDeb = document.createElement("td");
+        tdDeb.textContent = l.debit > 0n ? formatMinor(l.debit, currency) : "";
+
+        const tdCred = document.createElement("td");
+        tdCred.textContent = l.credit > 0n ? formatMinor(l.credit, currency) : "";
+
+        tr.append(tdAcct, tdCat, tdDeb, tdCred);
+        tFrag.appendChild(tr);
+      }
+      tbody.replaceChildren(tFrag);
+      $("tDebit").textContent = formatMinor(sumDebit, currency);
+      $("tCredit").textContent = formatMinor(sumCredit, currency);
       $("resultsBox").classList.remove("hidden");
+      track(varianceBlocked ? "reconcile_blocked" : "reconcile_success", {
+        tool: "ledgerpulse_reconciler",
+        preset_or_currency: currency
+      });
     }
 
     $("loadSampleBtn").addEventListener("click", () => {
       $("csvInput").value = SAMPLE_CSV;
+      track("sample_loaded", { tool: "ledgerpulse_reconciler", preset_or_currency: "USD_SAMPLE" });
       renderReconciliation();
     });
     $("reconcileBtn").addEventListener("click", renderReconciliation);
     $("payoutSelect").addEventListener("change", renderReconciliation);
+    $("currencySelect").addEventListener("change", renderReconciliation);
     $("clearBtn").addEventListener("click", () => {
       $("csvInput").value = "";
       $("resultsBox").classList.add("hidden");
       $("parseError").classList.add("hidden");
+      $("payoutFilterWrap").classList.add("hidden");
+      $("currencyFilterWrap").classList.add("hidden");
     });
     $("csvFile").addEventListener("change", (ev) => {
       const f = ev.target.files && ev.target.files[0];
@@ -377,15 +587,16 @@
       reader.readAsText(f);
     });
     $("downloadCsvBtn").addEventListener("click", () => {
-      if (!latestJournal.length) return;
-      const rows = [["Account", "Category", "Currency", "Debit", "Credit"]];
+      if (!latestMeta.exportAllowed || !latestJournal.length) return;
+      const rows = [["Account", "Category", "Currency", "Verification", "Debit", "Credit"]];
       for (const l of latestJournal) {
         rows.push([
           l.acct,
           l.cat,
           latestMeta.currency,
-          (l.debit / 100).toFixed(2),
-          (l.credit / 100).toFixed(2),
+          latestMeta.verifiedState,
+          formatMinor(l.debit, latestMeta.currency, false),
+          formatMinor(l.credit, latestMeta.currency, false),
         ]);
       }
       const csvOut = rows.map((r) => r.map(safeCsvCell).join(",")).join("\n") + "\n";
@@ -393,11 +604,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ledgerpulse_journal_${latestMeta.payoutId}.csv`;
+      const safeFilePart = latestMeta.payoutId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 48);
+      a.download = `ledgerpulse_${latestMeta.verifiedState}_${safeFilePart}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      track("journal_downloaded", { tool: "ledgerpulse_reconciler", preset_or_currency: latestMeta.currency });
     });
   })();
   </script>

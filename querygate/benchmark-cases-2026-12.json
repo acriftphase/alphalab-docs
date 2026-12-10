@@ -1,0 +1,930 @@
+{
+  "benchmark_author": "AlphaLab (Rift Phase)",
+  "benchmark_disclosure": "AlphaLab-authored 20-case synthetic PostgreSQL 16/17 migration benchmark. Compare CLI flags and inspect SQL inputs directly to reproduce Squawk and MigrationPilot runs independently.",
+  "benchmark_date_utc": "2026-12-08T19:46:32Z",
+  "reproducibility_commands": {
+    "squawk": "npx --yes squawk-cli@2.75.0 --reporter json <migration.sql>",
+    "migrationpilot": "npx --yes migrationpilot@1.6.4 check <migration.sql> --offline --no-sequence --fail-on warning --format json",
+    "querygate": "npx --yes mcpize run querygate/check_migration_safety <json_payload>"
+  },
+  "baseline_schema_sql": "CREATE TABLE accounts (\n    id INTEGER PRIMARY KEY,\n    code VARCHAR(24) NOT NULL,\n    email TEXT,\n    tier TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    customer_id INTEGER NOT NULL,\n    tenant_id INTEGER NOT NULL,\n    status VARCHAR(24) NOT NULL,\n    amount NUMERIC(10, 2) NOT NULL,\n    created_at TIMESTAMPTZ NOT NULL\n);\nCREATE INDEX idx_orders_status ON orders (status);\nCREATE INDEX idx_orders_tenant_created ON orders (tenant_id, created_at);\nCREATE TABLE events (\n    id INTEGER PRIMARY KEY,\n    account_id INTEGER NOT NULL,\n    kind TEXT NOT NULL,\n    payload TEXT\n);",
+  "summary_scores": {
+    "querygate": {
+      "accuracy_pct": 95.0,
+      "tp": 11,
+      "tn": 8,
+      "fp": 1,
+      "fn": 0,
+      "cat_b_rewrite_pg_acc_pct": 80.0,
+      "cat_c_plan_reg_acc_pct": 100.0,
+      "median_latency_ms": 123.8
+    },
+    "squawk": {
+      "accuracy_pct": 55.0,
+      "tp": 11,
+      "tn": 0,
+      "fp": 9,
+      "fn": 0,
+      "cat_b_rewrite_pg_acc_pct": 40.0,
+      "cat_c_plan_reg_acc_pct": 40.0,
+      "median_latency_ms": 388.6
+    },
+    "migrationpilot": {
+      "accuracy_pct": 60.0,
+      "tp": 9,
+      "tn": 3,
+      "fp": 6,
+      "fn": 2,
+      "cat_b_rewrite_pg_acc_pct": 60.0,
+      "cat_c_plan_reg_acc_pct": 20.0,
+      "median_latency_ms": 501.6
+    }
+  },
+  "cases": [
+    {
+      "case_id": "A01_index_without_concurrently",
+      "category": "A_Blocking_DDL",
+      "title": "CREATE INDEX without CONCURRENTLY",
+      "source_inspiration": "Standard PG production rule (Squawk/MigrationPilot/QueryGate)",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nCREATE INDEX idx_orders_cust ON orders (customer_id);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 2,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG001(Severity.CRITICAL)"
+          ],
+          "latency_ms": 574.8
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "prefer-robust-stmts",
+            "require-concurrent-index-creation",
+            "require-statement-timeout"
+          ],
+          "latency_ms": 387.4
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP001:require-concurrent-index-creation(critical)",
+            "MP020:require-statement-timeout(warning)",
+            "MP023:require-if-not-exists(warning)"
+          ],
+          "latency_ms": 570.7
+        }
+      }
+    },
+    {
+      "case_id": "A02_volatile_default_not_null",
+      "category": "A_Blocking_DDL",
+      "title": "ADD COLUMN NOT NULL with volatile DEFAULT gen_random_uuid()",
+      "source_inspiration": "PostgreSQL docs Ch.5 / Strong Migrations",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ADD COLUMN token UUID NOT NULL DEFAULT gen_random_uuid();",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 4,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG002(Severity.CRITICAL)"
+          ],
+          "latency_ms": 141.7
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "adding-field-with-default"
+          ],
+          "latency_ms": 383.9
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 1,
+          "rules": [
+            "MP003:volatile-default-table-rewrite(critical)"
+          ],
+          "latency_ms": 528.4
+        }
+      }
+    },
+    {
+      "case_id": "A03_set_not_null_direct",
+      "category": "A_Blocking_DDL",
+      "title": "ALTER COLUMN SET NOT NULL without CHECK NOT VALID",
+      "source_inspiration": "PostgreSQL 11-17 ACCESS EXCLUSIVE full table scan",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE accounts ALTER COLUMN email SET NOT NULL;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 25,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG003(Severity.HIGH)"
+          ],
+          "latency_ms": 123.6
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "adding-not-nullable-field"
+          ],
+          "latency_ms": 423.5
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP002:require-check-not-null-pattern(critical)",
+            "MP018:no-force-set-not-null(warning)",
+            "MP020:require-statement-timeout(warning)"
+          ],
+          "latency_ms": 520.8
+        }
+      }
+    },
+    {
+      "case_id": "A04_add_fk_without_not_valid",
+      "category": "A_Blocking_DDL",
+      "title": "ADD FOREIGN KEY constraint without NOT VALID",
+      "source_inspiration": "Dual-table SHARE ROW EXCLUSIVE lock pattern",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ADD CONSTRAINT fk_orders_acc FOREIGN KEY (customer_id) REFERENCES accounts(id);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 52,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 6,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG005(Severity.CRITICAL)",
+            "QG006(Severity.MEDIUM)"
+          ],
+          "latency_ms": 125.5
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 4,
+          "rules": [
+            "require-statement-timeout",
+            "constraint-missing-not-valid",
+            "prefer-robust-stmts",
+            "adding-foreign-key-constraint"
+          ],
+          "latency_ms": 373.8
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 5,
+          "rules": [
+            "MP005:require-not-valid-foreign-key(critical)",
+            "MP016:require-index-on-fk(warning)",
+            "MP069:warn-fk-lock-both-tables(warning)",
+            "MP074:require-deferrable-fk(warning)",
+            "MP086:require-explicit-on-delete(warning)"
+          ],
+          "latency_ms": 515.0
+        }
+      }
+    },
+    {
+      "case_id": "A05_safe_expand_check_not_valid",
+      "category": "A_Blocking_DDL",
+      "title": "Safe ADD CONSTRAINT CHECK NOT VALID + VALIDATE CONSTRAINT",
+      "source_inspiration": "PostgreSQL zero-downtime constraint recipe",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE accounts ADD CONSTRAINT chk_email_not_null CHECK (email IS NOT NULL) NOT VALID;\nSET lock_timeout = '2s';\nALTER TABLE accounts VALIDATE CONSTRAINT chk_email_not_null;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 2,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [],
+          "latency_ms": 120.1
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "prefer-robust-stmts"
+          ],
+          "latency_ms": 388.6
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 0,
+          "violation_count": 1,
+          "rules": [
+            "MP020:require-statement-timeout(warning)"
+          ],
+          "latency_ms": 498.0
+        }
+      }
+    },
+    {
+      "case_id": "B01_widen_int_to_bigint_rewrite",
+      "category": "B_Rewrite_PGVersion",
+      "title": "ALTER COLUMN INT -> BIGINT triggers physical heap rewrite",
+      "source_inspiration": "relfilenode rewrite outage pattern (GoCardless/PostHog postmortems)",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 4,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG004(Severity.CRITICAL)"
+          ],
+          "latency_ms": 128.2
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "changing-column-type"
+          ],
+          "latency_ms": 386.0
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP007:no-column-type-change(critical)",
+            "MP020:require-statement-timeout(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 502.6
+        }
+      }
+    },
+    {
+      "case_id": "B02_varchar_widen_safe_pg16",
+      "category": "B_Rewrite_PGVersion",
+      "title": "Widen VARCHAR(24) -> VARCHAR(100) is metadata-only in PG 16 (no rewrite)",
+      "source_inspiration": "PostgreSQL 9.2+ varlena length relaxation (common static FP)",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE accounts ALTER COLUMN code TYPE VARCHAR(100);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [],
+          "latency_ms": 121.0
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 4,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "changing-column-type",
+            "prefer-text-field"
+          ],
+          "latency_ms": 388.5
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP007:no-column-type-change(critical)",
+            "MP020:require-statement-timeout(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 494.5
+        }
+      }
+    },
+    {
+      "case_id": "B03_const_default_not_null_pg16_fast",
+      "category": "B_Rewrite_PGVersion",
+      "title": "ADD COLUMN BOOLEAN NOT NULL DEFAULT true on PG 16 (metadata-only)",
+      "source_inspiration": "PostgreSQL 11+ fast default optimization",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ADD COLUMN archived BOOLEAN NOT NULL DEFAULT true;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [],
+          "latency_ms": 122.7
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 2,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts"
+          ],
+          "latency_ms": 397.9
+        },
+        "migrationpilot": {
+          "ci_failed": false,
+          "critical_count": 0,
+          "violation_count": 0,
+          "rules": [],
+          "latency_ms": 498.2
+        }
+      }
+    },
+    {
+      "case_id": "B04_numeric_precision_change_rewrite",
+      "category": "B_Rewrite_PGVersion",
+      "title": "ALTER COLUMN NUMERIC(10,2) -> NUMERIC(12,4) scale change rewrites table",
+      "source_inspiration": "Scale vs precision rewrite nuance in PostgreSQL",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ALTER COLUMN amount TYPE NUMERIC(12, 4);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 4,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG004(Severity.CRITICAL)"
+          ],
+          "latency_ms": 127.4
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "changing-column-type"
+          ],
+          "latency_ms": 585.6
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP007:no-column-type-change(critical)",
+            "MP020:require-statement-timeout(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 512.5
+        }
+      }
+    },
+    {
+      "case_id": "B05_drop_column_metadata_only",
+      "category": "B_Rewrite_PGVersion",
+      "title": "DROP COLUMN on non-indexed column with lock_timeout (metadata-only, zero rewrite)",
+      "source_inspiration": "Common false-positive vs legitimate warning trade-off",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE events DROP COLUMN payload;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 25,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG011(Severity.HIGH)"
+          ],
+          "latency_ms": 120.1
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "ban-drop-column",
+            "prefer-robust-stmts"
+          ],
+          "latency_ms": 392.4
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 0,
+          "violation_count": 2,
+          "rules": [
+            "MP017:no-drop-column(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 504.6
+        }
+      }
+    },
+    {
+      "case_id": "C01_drop_index_concurrently_seq_scan_spike",
+      "category": "C_Plan_Regressions",
+      "title": "DROP INDEX CONCURRENTLY passes static lint, triggers 2.03x Seq Scan regression",
+      "source_inspiration": "QueryGate frozen holdout #1",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nDROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;",
+      "workload_queries": [
+        "SELECT id FROM orders WHERE status = 'paid';"
+      ],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 0,
+          "observed_rewrites": 3,
+          "plan_regressions": 1,
+          "rules": [
+            "QGE003(Severity.CRITICAL)"
+          ],
+          "latency_ms": 123.9
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 1,
+          "rules": [
+            "require-statement-timeout"
+          ],
+          "latency_ms": 382.7
+        },
+        "migrationpilot": {
+          "ci_failed": false,
+          "critical_count": 0,
+          "violation_count": 0,
+          "rules": [],
+          "latency_ms": 414.1
+        }
+      }
+    },
+    {
+      "case_id": "C02_drop_composite_index_tenant_range",
+      "category": "C_Plan_Regressions",
+      "title": "DROP INDEX CONCURRENTLY breaks multi-column tenant+created_at index scan",
+      "source_inspiration": "Multi-tenant SaaS dashboard query regression",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nDROP INDEX CONCURRENTLY IF EXISTS idx_orders_tenant_created;",
+      "workload_queries": [
+        "SELECT id, amount FROM orders WHERE tenant_id = 42 AND created_at > NOW() - INTERVAL '7 days';"
+      ],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 40,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 0,
+          "observed_rewrites": 3,
+          "plan_regressions": 1,
+          "rules": [
+            "QGE003(Severity.CRITICAL)"
+          ],
+          "latency_ms": 124.9
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 1,
+          "rules": [
+            "require-statement-timeout"
+          ],
+          "latency_ms": 417.9
+        },
+        "migrationpilot": {
+          "ci_failed": false,
+          "critical_count": 0,
+          "violation_count": 0,
+          "rules": [],
+          "latency_ms": 414.6
+        }
+      }
+    },
+    {
+      "case_id": "C03_alter_indexed_col_numeric_to_text",
+      "category": "C_Plan_Regressions",
+      "title": "ALTER COLUMN status VARCHAR(24) -> TEXT binary-coercible check vs workload",
+      "source_inspiration": "Binary-coercible VARCHAR->TEXT catalog nuance",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE orders ALTER COLUMN status TYPE TEXT;",
+      "workload_queries": [
+        "SELECT id FROM orders WHERE status = 'paid';"
+      ],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 2,
+          "observed_rewrites": 3,
+          "plan_regressions": 1,
+          "rules": [],
+          "latency_ms": 125.5
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "changing-column-type"
+          ],
+          "latency_ms": 390.6
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP007:no-column-type-change(critical)",
+            "MP020:require-statement-timeout(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 566.0
+        }
+      }
+    },
+    {
+      "case_id": "C04_safe_index_swap_zero_regression",
+      "category": "C_Plan_Regressions",
+      "title": "Create replacement composite index CONCURRENTLY before dropping old index",
+      "source_inspiration": "Safe index migration workflow",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_status_tenant ON orders (status, tenant_id);\nSET lock_timeout = '2s';\nDROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;",
+      "workload_queries": [
+        "SELECT id FROM orders WHERE status = 'paid';"
+      ],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "WARN",
+          "risk_score": 12,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 1,
+          "rules": [
+            "QGE003(Severity.MEDIUM)"
+          ],
+          "latency_ms": 126.8
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 2,
+          "rules": [
+            "require-lock-timeout",
+            "require-statement-timeout"
+          ],
+          "latency_ms": 361.6
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 0,
+          "violation_count": 1,
+          "rules": [
+            "MP070:warn-concurrent-index-invalid(warning)"
+          ],
+          "latency_ms": 501.4
+        }
+      }
+    },
+    {
+      "case_id": "C05_drop_index_with_unindexed_like_filter",
+      "category": "C_Plan_Regressions",
+      "title": "Drop unused index while critical query filters on customer_id -> verify index usage unchanged",
+      "source_inspiration": "False-alarm avoidance when workload unaffected by dropped index",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nDROP INDEX CONCURRENTLY IF EXISTS idx_orders_tenant_created;",
+      "workload_queries": [
+        "SELECT id FROM orders WHERE status = 'paid';"
+      ],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 0,
+          "observed_rewrites": 3,
+          "plan_regressions": 1,
+          "rules": [],
+          "latency_ms": 123.6
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 1,
+          "rules": [
+            "require-statement-timeout"
+          ],
+          "latency_ms": 368.6
+        },
+        "migrationpilot": {
+          "ci_failed": false,
+          "critical_count": 0,
+          "violation_count": 0,
+          "rules": [],
+          "latency_ms": 402.4
+        }
+      }
+    },
+    {
+      "case_id": "D01_concurrently_inside_explicit_tx",
+      "category": "D_Framework_Idioms",
+      "title": "Prisma/Alembic transaction-wrapped CREATE INDEX CONCURRENTLY (runtime error in PG)",
+      "source_inspiration": "Supabase/Prisma PR #1 runtime deployment failure",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "BEGIN;\nCREATE INDEX CONCURRENTLY idx_events_acc ON events (account_id);\nCOMMIT;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 80,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 0,
+          "plan_regressions": 0,
+          "rules": [
+            "QG012(Severity.CRITICAL)",
+            "QGE001(Severity.CRITICAL)"
+          ],
+          "latency_ms": 117.2
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 4,
+          "rules": [
+            "prefer-robust-stmts",
+            "require-lock-timeout",
+            "require-statement-timeout",
+            "ban-concurrent-index-creation-in-transaction"
+          ],
+          "latency_ms": 376.9
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 2,
+          "rules": [
+            "MP025:ban-concurrent-in-transaction(critical)",
+            "MP070:warn-concurrent-index-invalid(warning)"
+          ],
+          "latency_ms": 500.6
+        }
+      }
+    },
+    {
+      "case_id": "D02_drizzle_add_unique_without_concurrently",
+      "category": "D_Framework_Idioms",
+      "title": "Drizzle-style ALTER TABLE ADD CONSTRAINT UNIQUE without USING INDEX",
+      "source_inspiration": "Drizzle Kit / Prisma auto-generated unique constraint lock",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE accounts ADD CONSTRAINT uq_accounts_email UNIQUE (email);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 65,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 0,
+          "plan_regressions": 0,
+          "rules": [
+            "QG009(Severity.HIGH)",
+            "QGE001(Severity.CRITICAL)"
+          ],
+          "latency_ms": 116.1
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts",
+            "disallowed-unique-constraint"
+          ],
+          "latency_ms": 403.7
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 1,
+          "rules": [
+            "MP027:disallowed-unique-constraint(critical)"
+          ],
+          "latency_ms": 501.8
+        }
+      }
+    },
+    {
+      "case_id": "D03_supabase_add_nullable_with_rls_comment",
+      "category": "D_Framework_Idioms",
+      "title": "Safe Supabase nullable column + SET lock_timeout",
+      "source_inspiration": "Typical Supabase CLI migration add column",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "SET lock_timeout = '2s';\nALTER TABLE events ADD COLUMN source_ip TEXT;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [],
+          "latency_ms": 125.3
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 2,
+          "rules": [
+            "require-statement-timeout",
+            "prefer-robust-stmts"
+          ],
+          "latency_ms": 399.3
+        },
+        "migrationpilot": {
+          "ci_failed": false,
+          "critical_count": 0,
+          "violation_count": 0,
+          "rules": [],
+          "latency_ms": 513.9
+        }
+      }
+    },
+    {
+      "case_id": "D04_missing_lock_timeout_on_table_alter",
+      "category": "D_Framework_Idioms",
+      "title": "ALTER TABLE DROP COLUMN without SET lock_timeout (unbounded lock queue risk)",
+      "source_inspiration": "Production lock-queue cascade outage",
+      "pg_version": 16,
+      "expected_ci_fail": true,
+      "migration_sql": "ALTER TABLE orders DROP COLUMN tenant_id;",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": true,
+          "verdict": "FAIL",
+          "risk_score": 50,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [
+            "QG011(Severity.HIGH)",
+            "QG007(Severity.HIGH)"
+          ],
+          "latency_ms": 122.7
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 4,
+          "rules": [
+            "require-lock-timeout",
+            "require-statement-timeout",
+            "ban-drop-column",
+            "prefer-robust-stmts"
+          ],
+          "latency_ms": 381.2
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 1,
+          "violation_count": 3,
+          "rules": [
+            "MP004:require-lock-timeout(critical)",
+            "MP017:no-drop-column(warning)",
+            "MP052:warn-dependent-objects(warning)"
+          ],
+          "latency_ms": 420.2
+        }
+      }
+    },
+    {
+      "case_id": "D05_safe_concurrent_index_create_if_exists",
+      "category": "D_Framework_Idioms",
+      "title": "Safe CREATE INDEX CONCURRENTLY outside transaction",
+      "source_inspiration": "Standard safe indexing PR",
+      "pg_version": 16,
+      "expected_ci_fail": false,
+      "migration_sql": "CREATE INDEX CONCURRENTLY idx_events_kind ON events (kind);",
+      "workload_queries": [],
+      "observed_results": {
+        "querygate": {
+          "ci_failed": false,
+          "verdict": "PASS",
+          "risk_score": 0,
+          "execution_mode_used": "static_and_sandbox",
+          "observed_locks": 1,
+          "observed_rewrites": 3,
+          "plan_regressions": 0,
+          "rules": [],
+          "latency_ms": 123.1
+        },
+        "squawk": {
+          "ci_failed": true,
+          "issue_count": 3,
+          "rules": [
+            "prefer-robust-stmts",
+            "require-lock-timeout",
+            "require-statement-timeout"
+          ],
+          "latency_ms": 388.8
+        },
+        "migrationpilot": {
+          "ci_failed": true,
+          "critical_count": 0,
+          "violation_count": 1,
+          "rules": [
+            "MP070:warn-concurrent-index-invalid(warning)"
+          ],
+          "latency_ms": 498.3
+        }
+      }
+    }
+  ]
+}

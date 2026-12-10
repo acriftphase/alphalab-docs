@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Why Static PostgreSQL Migration Linters Miss 2.03x Plan Regressions &amp; Rewrite Locks</title>
   <meta name="description" content="Reproducible PostgreSQL case study: how DROP INDEX CONCURRENTLY and ALTER COLUMN TYPE slip past static SQL linters, and how empirical relfilenode and EXPLAIN diffing catches them." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Why Static PostgreSQL Migration Linters Miss 2.03x Plan Regressions &amp; Rewrite Locks" />
+  <meta property="og:description" content="Reproducible PostgreSQL case study: how DROP INDEX CONCURRENTLY and ALTER COLUMN TYPE slip past static SQL linters, and how empirical relfilenode and EXPLAIN diffing catches them." />
+  <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <script defer src="../assets/analytics.js"></script>
 </head>
 <body>
   <nav>
@@ -26,7 +32,7 @@
     <p>Consider a migration generated to clean up an older index:</p>
     <pre><code>SET lock_timeout = '2s';
 DROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;</code></pre>
-    <p>Static AST linters check two heuristics: it uses <code>CONCURRENTLY</code> and sets <code>lock_timeout</code>. Syntax passes. Yet when tested against a synthetic 12,000-row table running <code>SELECT id FROM orders WHERE status = 'paid';</code>, PostgreSQL shifts from an <code>Index Scan</code> (<code>total_cost: 104.66</code>) to a <code>Seq Scan</code> (<code>total_cost: 212.00</code>, a <strong>2.03x cost spike</strong>).</p>
+    <p>Static AST linters check two heuristics: it uses <code>CONCURRENTLY</code> and sets <code>lock_timeout</code>. Syntax passes. Yet when tested against a synthetic 12,000-row table running <code>SELECT id FROM orders WHERE status = 'paid';</code>, PostgreSQL shifts from an <code>Index Scan</code> (estimated planner <code>total_cost: 104.66</code> units) to a <code>Seq Scan</code> (estimated planner <code>total_cost: 212.00</code> units, a <strong>2.03x estimated planner cost spike</strong> — note estimated cost units are not measured wall-clock runtime).</p>
 
     <h2>Failure Case 2: Proving Physical Rewrites via <code>pg_class.relfilenode</code></h2>
     <p>Changing an integer column width looks harmless in diffs:</p>
