@@ -45,7 +45,7 @@ DROP INDEX CONCURRENTLY IF EXISTS idx_orders_status;</code></pre>
     <p><strong>Expand-and-contract alternative:</strong> Add nullable <code>customer_id_v2 BIGINT</code>, backfill in throttled batches, add <code>CHECK (customer_id_v2 IS NOT NULL) NOT VALID</code>, run <code>VALIDATE CONSTRAINT</code> without blocking reads/writes, and swap columns under explicit short <code>lock_timeout</code>.</p>
 
     <div class="notice">
-      <strong>Disclosure &amp; Reproducible Test:</strong> Built by AlphaLab (Rift Phase). Test your own schema + workload queries for free (100 calls/month, no production DB credentials needed) via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=pg_rewrite_tutorial">QueryGate on MCPize</a> or inspect <a href="querygate-vs-static-sql-linters.html">our benchmark methodology and limitations</a>.
+      <strong>Disclosure &amp; Reproducible Test:</strong> Built by AlphaLab (Rift Phase). Test your own schema + workload queries for free (20 calls/month, no production DB credentials needed) via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=pg_rewrite_tutorial">QueryGate on MCPize</a> or inspect <a href="querygate-vs-static-sql-linters.html">our benchmark methodology and limitations</a>.
     </div>
 
     <footer>

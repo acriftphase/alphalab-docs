@@ -1,6 +1,6 @@
 {
   "publisher": "Rift Phase (AlphaLab division)",
-  "updated": "2026-12-09",
+  "updated": "2026-12-13",
   "documentation_base_url": "https://acriftphase.github.io/alphalab-docs/",
   "legal_summary_url": "https://acriftphase.github.io/alphalab-docs/legal/index.html",
   "products": [
@@ -12,13 +12,13 @@
       "marketplace_url": "https://mcpize.com/mcp/querygate",
       "github_marketplace_url": "https://github.com/marketplace/actions/querygate-postgresql-pr-guard",
       "github_action_url": "https://github.com/acriftphase/querygate-action",
-      "github_action_release": "v0.2.2",
-      "mcp_streamable_http_url": "https://querygate.mcpize.run",
+      "github_action_release": "v0.2.3",
+      "mcp_streamable_http_url": "https://querygate.mcpize.run/mcp",
       "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
       "credentials_required_by_target_system": "None (zero production DB credentials accepted)",
       "pricing_usd_per_month": [
-        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 100},
-        {"tier": "Pro", "price_usd": 29, "quota_calls_per_month": 2500},
+        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 20},
+        {"tier": "Pro", "price_usd": 15, "quota_calls_per_month": 2500},
         {"tier": "Team", "price_usd": 49, "quota_calls_per_month": 10000}
       ],
       "tools": [
@@ -35,12 +35,12 @@
       "official_mcp_registry_id": "io.github.acriftphase/ledgerpulse",
       "marketplace_url": "https://mcpize.com/mcp/ledgerpulse",
       "stripe_app_status": "submitted_pending_review",
-      "mcp_streamable_http_url": "https://ledgerpulse.mcpize.run",
+      "mcp_streamable_http_url": "https://ledgerpulse.mcpize.run/mcp",
       "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
       "credentials_required_by_target_system": "None (accepts exported JSON/CSV snapshots; zero Stripe secret keys or bank logins)",
       "pricing_usd_per_month": [
-        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 50},
-        {"tier": "Pro", "price_usd": 29, "quota_calls_per_month": 1500},
+        {"tier": "Free", "price_usd": 0, "quota_calls_per_month": 10},
+        {"tier": "Pro", "price_usd": 15, "quota_calls_per_month": 1500},
         {"tier": "Team", "price_usd": 79, "quota_calls_per_month": 10000}
       ],
       "tools": [

@@ -19,7 +19,7 @@
       <a class="brand" href="../index.html">AlphaLab Docs</a>
       <div class="links">
         <a href="index.html">QueryGate Overview</a>
-        <a href="github-actions-ci.html">GitHub Action v0.2.2</a>
+        <a href="github-actions-ci.html">GitHub Action v0.2.3</a>
         <a href="querygate-vs-static-sql-linters.html">vs Squawk &amp; MigrationPilot</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
       </div>
@@ -31,8 +31,8 @@
 
     <p>
       <a class="btn" href="checker.html">Try Browser Lock Checker (No Login)</a>
-      <a class="btn btn-secondary" data-track-upgrade="orm_ci_marketplace" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (v0.2.2)</a>
-      <a class="btn btn-secondary" data-track-upgrade="orm_ci_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=orm_ci_guide">Get Free Key (100 calls/mo)</a>
+      <a class="btn btn-secondary" data-track-upgrade="orm_ci_marketplace" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install GitHub Action (v0.2.3)</a>
+      <a class="btn btn-secondary" data-track-upgrade="orm_ci_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=orm_ci_guide">Get Free Key (20 calls/mo)</a>
     </p>
 
     <h2>Let Your AI Agent Verify SQL Before You Run <code>migrate deploy</code></h2>
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: acriftphase/querygate-action@v0.2.2
+      - uses: acriftphase/querygate-action@v0.2.3
         with:
           api-key: ${{ secrets.MCPIZE_API_KEY }}
           # Optional overrides:

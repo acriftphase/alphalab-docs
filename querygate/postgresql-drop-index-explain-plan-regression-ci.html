@@ -19,7 +19,7 @@
       <a class="brand" href="../index.html">AlphaLab Docs</a>
       <div class="links">
         <a href="index.html">QueryGate Overview</a>
-        <a href="github-actions-ci.html">GitHub Action v0.2.1</a>
+        <a href="github-actions-ci.html">GitHub Action v0.2.3</a>
         <a href="querygate-vs-static-sql-linters.html">20-Case Benchmark</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
       </div>
@@ -30,7 +30,7 @@
     <p class="sub">Static AST SQL linters inspect DDL syntax in isolation—they cannot see when dropping an index breaks a critical application <code>SELECT</code> plan.</p>
 
     <p>
-      <a class="btn" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=explain_regression_ci">Try Free (100 calls/mo)</a>
+      <a class="btn" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=seo&amp;utm_campaign=explain_regression_ci">Try Free (20 calls/mo)</a>
       <a class="btn btn-secondary" href="https://github.com/acriftphase/querygate-action">GitHub Action Repo</a>
     </p>
 
@@ -40,11 +40,11 @@
     <h2>How Before/After <code>EXPLAIN (FORMAT JSON)</code> Diffing Works in CI</h2>
     <ol>
       <li>Add a small <code>queries.sql</code> file with your critical read-only workload <code>SELECT</code> statements.</li>
-      <li>Pass <code>queries-file: "queries.sql"</code> and <code>schema-file: "schema.sql"</code> to <code>acriftphase/querygate-action@v0.2.2</code>.</li>
+      <li>Pass <code>queries-file: "queries.sql"</code> and <code>schema-file: "schema.sql"</code> to <code>acriftphase/querygate-action@v0.2.3</code>.</li>
       <li>QueryGate executes <code>EXPLAIN (FORMAT JSON)</code> on synthetic 12k-row baseline statistics <em>before</em> and <em>after</em> your migration inside an isolated sandbox and flags estimated planner cost regressions (&ge; <code>1.5x</code>; distinct from production runtime).</li>
     </ol>
 
-    <pre><code>- uses: acriftphase/querygate-action@v0.2.2
+    <pre><code>- uses: acriftphase/querygate-action@v0.2.3
   with:
     api-key: ${{ secrets.MCPIZE_API_KEY }}
     schema-file: schema.sql

@@ -44,11 +44,11 @@
     </table>
 
     <h2>Scale Context Without Production Credentials</h2>
-    <p>With QueryGate GitHub Action <code>v0.2.2</code>, you can pass optional static scale hints (e.g. <code>table-size-mb: '{"orders": 500}'</code>, <code>table-row-estimates: '{"orders": 2000000}'</code>) so compound <code>ACCESS EXCLUSIVE</code> + rewrite events on large tables elevate cleanly to <code>CRITICAL</code> (`QGE004`) while keeping production credentials completely offline.</p>
+    <p>With QueryGate GitHub Action <code>v0.2.3</code>, you can run instant keyless static DDL checks out of the box or pass <code>MCPIZE_API_KEY</code> plus optional static scale hints (e.g. <code>table-size-mb: '{"orders": 500}'</code>, <code>table-row-estimates: '{"orders": 2000000}'</code>) so compound <code>ACCESS EXCLUSIVE</code> + rewrite events on large tables elevate cleanly to <code>CRITICAL</code> (`QGE004`) while keeping production credentials completely offline.</p>
 
     <p>
       <a class="btn" href="checker.html">Test Your Migration in Browser Now</a>
-      <a class="btn btn-secondary" href="github-actions-ci.html">Add GitHub Action to Your Repo (Free 100/mo)</a>
+      <a class="btn btn-secondary" href="github-actions-ci.html">Add GitHub Action to Your Repo (Keyless + Free 20/mo)</a>
     </p>
 
     <footer>
