@@ -30,8 +30,9 @@
     <h2>1. Acceptable Use &amp; Prohibited Credentials</h2>
     <p>Do not submit production database credentials, banking logins, Stripe live secret keys, private cryptographic keys, healthcare PHI, or payment card PAN/CVV numbers to QueryGate or LedgerPulse. Both products are stateless advisory tools designed exclusively for synthetic schemas or sanitized snapshot exports.</p>
 
-    <h2>2. Data Processing &amp; Zero Model Training</h2>
-    <p>Application containers process submitted tool arguments transiently in memory (and disposable per-request container tmpfs inside QueryGate's sandbox) with local invocation telemetry disabled in hosted mode. AlphaLab does not retain submitted customer SQL or financial exports in an AlphaLab database and does not use customer inputs to train AI models. Platform routing, authentication, and subscription billing are handled by MCPize (<a href="https://mcpize.com/privacy">mcpize.com/privacy</a>) and Stripe.</p>
+    <h2>2. Data Processing, Transit &amp; Zero Model Training</h2>
+    <p><strong>100% Client-Side Browser Tools:</strong> The <a href="../ledgerpulse/reconciler.html">LedgerPulse Browser Reconciler</a> and <a href="../querygate/checker.html">QueryGate Browser Checker</a> execute strictly inside your browser tab — submitted CSVs and SQL never leave your machine.</p>
+    <p><strong>Hosted MCP Servers (MCPize / Google Cloud Run):</strong> Submitted tool arguments transit over HTTPS through your AI client (e.g., Claude, Cursor, or OpenAI) and MCPize's managed edge gateway/Google Cloud Run runtime (<code>us-central1</code>). AlphaLab's containers process payloads transiently in RAM (and disposable per-request sandbox tmpfs inside QueryGate), write zero customer records to disk or databases, log zero request bodies, and never use customer inputs to train AI models. Platform authentication, metering, and 7-day container operational metadata logs are governed by MCPize (<a href="https://mcpize.com/privacy">mcpize.com/privacy</a>) and Stripe; AlphaLab cannot independently audit third-party platform or AI-provider internals. Strip optional customer PII (names/emails) before hosted MCP calls if your policy forbids cloud transit.</p>
 
     <h2>3. Product-Specific Disclaimers</h2>
     <ul>
