@@ -36,6 +36,7 @@
       <div class="links">
         <a href="index.html"><strong>LedgerPulse</strong></a>
         <a href="reconciler.html">Free Browser Reconciler</a>
+        <a href="sanitizer.html">Privacy Sanitizer</a>
         <a href="stripe-payout-doesnt-match-quickbooks.html">Mismatch Guide</a>
         <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Synder &amp; A2X</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
@@ -120,7 +121,7 @@ po_dec_2026_01,2026-12-03,USD,Dispute / Chargeback Losses,25.00,0.00,Disputes</c
     </table>
 
     <div class="notice">
-      <strong>Privacy &amp; Read-Only Advisory Notice:</strong> The <a href="reconciler.html">Free Browser CSV Reconciler</a> runs 100% client-side — your CSV never leaves your device. When using the <strong>Hosted MCP server</strong>, submitted Stripe CSV/JSON snapshots transit over HTTPS through your AI client (e.g., Claude/Cursor) and MCPize's managed gateway/Google Cloud Run container (<a href="https://mcpize.com/privacy">mcpize.com/privacy</a>; 7-day operational metadata logs). AlphaLab's container processes payloads strictly in memory and stores zero financial records, bank logins, or Stripe secret keys; we recommend removing optional customer names/emails before hosted MCP calls if your policy restricts third-party cloud transit. Balanced journals verify arithmetic equality of the submitted snapshot only and do not constitute CPA, accounting, tax, or audit advice. Our native Stripe Marketplace app (<code>com.riftphase.ledgerpulse v0.2.2</code>) is currently pending Stripe review.
+      <strong>Privacy &amp; Read-Only Advisory Notice:</strong> The <a href="reconciler.html">Free Browser CSV Reconciler</a> and <a href="sanitizer.html">Local Privacy Sanitizer</a> run 100% client-side with zero third-party analytics and <code>connect-src 'none'</code> — your CSV never leaves your device. When using the <strong>Hosted MCP server</strong>, submitted Stripe CSV/JSON snapshots transit over HTTPS through your AI client (e.g., Claude/Cursor) and MCPize's managed gateway/Google Cloud Run container (<a href="https://mcpize.com/privacy">mcpize.com/privacy</a>; 7-day operational metadata logs). AlphaLab's container processes payloads strictly in memory and stores zero financial records, bank logins, or Stripe secret keys; use the <a href="sanitizer.html">Local Privacy Sanitizer</a> to strip PII, descriptions, and real IDs before hosted MCP calls if your policy restricts third-party cloud transit. Balanced journals verify arithmetic equality of the submitted snapshot only and do not constitute CPA, accounting, tax, or audit advice. Our native Stripe Marketplace app (<code>com.riftphase.ledgerpulse v0.2.2</code>) is currently pending Stripe review.
     </div>
 
     <footer>

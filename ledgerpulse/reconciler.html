@@ -10,6 +10,7 @@
   <meta property="og:title" content="Free Stripe Payout Reconciler (100% In-Browser) — LedgerPulse" />
   <meta property="og:description" content="Client-side Stripe payout reconciler with ISO-4217 integer math, payout verification guards, and formula-safe journal CSV exports. Zero logins." />
   <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script type="application/ld+json">
   {
@@ -22,7 +23,6 @@
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
   }
   </script>
-  <script defer src="../assets/analytics.js"></script>
   <style>
     .tool-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 20px 0; }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
@@ -52,6 +52,7 @@
       <div class="links">
         <a href="index.html">LedgerPulse</a>
         <a href="reconciler.html"><strong>Free Reconciler</strong></a>
+        <a href="sanitizer.html">Privacy Sanitizer</a>
         <a href="stripe-payout-doesnt-match-quickbooks.html">Mismatch Guide</a>
         <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Sync Suites</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
@@ -63,7 +64,7 @@
     <p class="sub">See why a Stripe payout deposit differs from gross sales — and check a balanced debit/credit journal 100% locally in your browser.</p>
 
     <div class="notice">
-      <strong>100% Client-Side Privacy &amp; Exact Minor-Unit Math:</strong> Calculations run strictly inside your browser using ISO-4217 integer <code>BigInt</code> arithmetic (zero floating-point drift). Your CSV never leaves your device and never uses bank or Stripe API keys.
+      <strong>100% Client-Side Privacy, Zero Analytics &amp; Exact Minor-Unit Math:</strong> Calculations run strictly inside your browser using ISO-4217 integer <code>BigInt</code> arithmetic (zero floating-point drift). This page loads <strong>zero third-party analytics or external scripts</strong> and enforces <code>connect-src 'none'</code> via Content Security Policy. Your CSV never leaves your device. Need to strip PII before calling Hosted MCP? Use the <a href="sanitizer.html">Local Privacy Sanitizer</a>.
     </div>
 
     <section class="tool-box">
@@ -178,12 +179,6 @@
     let parsedRows = [];
     let latestJournal = [];
     let latestMeta = { currency: "USD", payoutId: "ALL", verifiedState: "unverified", exportAllowed: false };
-
-    function track(eventName, dims) {
-      if (window.AlphaLabAnalytics && typeof window.AlphaLabAnalytics.track === "function") {
-        window.AlphaLabAnalytics.track(eventName, dims || {});
-      }
-    }
 
     function minorUnitsFor(currency) {
       return Object.prototype.hasOwnProperty.call(CURRENCY_MINOR_UNITS, currency)
@@ -378,7 +373,6 @@
       $("downloadCsvBtn").disabled = true;
       latestJournal = [];
       latestMeta.exportAllowed = false;
-      track("reconcile_blocked", { tool: "ledgerpulse_reconciler" });
     }
 
     function renderReconciliation() {
@@ -558,15 +552,10 @@
       $("tDebit").textContent = formatMinor(sumDebit, currency);
       $("tCredit").textContent = formatMinor(sumCredit, currency);
       $("resultsBox").classList.remove("hidden");
-      track(varianceBlocked ? "reconcile_blocked" : "reconcile_success", {
-        tool: "ledgerpulse_reconciler",
-        preset_or_currency: currency
-      });
     }
 
     $("loadSampleBtn").addEventListener("click", () => {
       $("csvInput").value = SAMPLE_CSV;
-      track("sample_loaded", { tool: "ledgerpulse_reconciler", preset_or_currency: "USD_SAMPLE" });
       renderReconciliation();
     });
     $("reconcileBtn").addEventListener("click", renderReconciliation);
@@ -610,10 +599,8 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      track("journal_downloaded", { tool: "ledgerpulse_reconciler", preset_or_currency: latestMeta.currency });
     });
   })();
   </script>
-  <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "625eb2a5d66449c9a173d646b114e1d9"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
+  <title>Local Financial Data Sanitizer (100% Client-Side, Zero Analytics) — LedgerPulse</title>
+  <meta name="description" content="Strip PII, customer names, emails, addresses, descriptions, bank/card details, credentials, and metadata from Stripe CSV/JSON exports 100% in-browser with reversible local-only ID pseudonymization before calling Hosted MCP." />
+  <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/sanitizer.html" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .tool-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 20px 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+    textarea { width: 100%; min-height: 135px; background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.83rem; }
+    select, input[type="file"] { background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 0.9rem; }
+    label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+    button.btn { border: none; cursor: pointer; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-secondary { border: 1px solid var(--border); cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+    .kpi { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .kpi .label { color: var(--muted); font-size: 0.8rem; }
+    .kpi .val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .good { color: var(--good); }
+    .warn { color: var(--warn); }
+    .err { color: #f87171; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .badge-ok { background: rgba(34, 197, 94, 0.14); color: var(--good); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-err { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .pill { background: var(--code-bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-size: 0.78rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <div class="links">
+        <a href="index.html">LedgerPulse</a>
+        <a href="reconciler.html">Free Reconciler</a>
+        <a href="sanitizer.html"><strong>Privacy Sanitizer</strong></a>
+        <a href="../legal/index.html">Terms &amp; Privacy</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <h1>Local Financial Data Sanitizer</h1>
+    <p class="sub">Strip PII, descriptions, bank/card details, credentials, and metadata — and replace real IDs with consistent local-only tokens — <strong>before</strong> sending Stripe exports to Hosted MCP or any AI client.</p>
+
+    <div class="notice">
+      <strong>Browser-Enforced Zero Network Egress:</strong> This page loads <strong>zero third-party analytics</strong>, <strong>zero external scripts</strong>, and enforces <code>connect-src 'none'</code> via Content Security Policy. Original values and the ID lookup table stay strictly in local browser memory (never written to <code>localStorage</code> or sent over the network).
+    </div>
+
+    <section class="tool-box">
+      <h2 style="margin-top:0;">1. Load Raw Stripe CSV or JSON Locally</h2>
+      <div class="controls">
+        <label for="datasetType"><strong>Dataset:</strong></label>
+        <select id="datasetType">
+          <option value="balance_transactions">Stripe Balance Transactions</option>
+          <option value="expected_records">Expected Orders / Invoices (for Settlement Matching)</option>
+        </select>
+
+        <label for="toolProfile"><strong>Minimum Fields For:</strong></label>
+        <select id="toolProfile">
+          <option value="payout_reconcile">Payout Reconciliation / Report / Discrepancy (Strictest)</option>
+          <option value="duplicate_detect">Duplicate &amp; Retry Detection (Keeps Pseudonymized Customer + Timestamps)</option>
+          <option value="settlement_match">Settlement Matching (Keeps Pseudonymized Source + Customer + FX)</option>
+        </select>
+
+        <label for="outputFormat"><strong>Output:</strong></label>
+        <select id="outputFormat">
+          <option value="json">Minimal JSON (Recommended for MCP)</option>
+          <option value="csv">Minimal CSV</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <label class="chk"><input type="checkbox" id="pseudonymizeIds" checked /> Replace original IDs with consistent temporary tokens (<code>TXN_0001</code>, <code>SRC_0001</code>, <code>CUST_0001</code>, <code>PO_0001</code>)</label>
+        <label class="chk"><input type="checkbox" id="truncateDates" checked /> Truncate timestamps to <code>YYYY-MM-DD</code> when seconds are unnecessary</label>
+      </div>
+
+      <div class="controls">
+        <input type="file" id="rawFile" accept=".csv,.json,text/csv,application/json" aria-label="Load local Stripe CSV or JSON file" />
+        <button type="button" class="btn" id="loadSampleBtn">Load Synthetic PII Sample</button>
+        <button type="button" class="btn" id="sanitizeBtn">Sanitize Locally</button>
+        <button type="button" class="btn btn-secondary" id="wipeBtn">Clear &amp; Wipe Local Memory</button>
+      </div>
+
+      <textarea id="rawInput" aria-label="Raw CSV or JSON input" placeholder="Paste raw Stripe Balance Transactions CSV/JSON here (runs 100% locally; nothing is transmitted)..."></textarea>
+      <p id="errMsg" class="err hidden"></p>
+    </section>
+
+    <section class="tool-box hidden" id="outputBox">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <h2 style="margin:0;">2. Sanitized Payload Ready for Hosted MCP</h2>
+        <span id="auditBadge" class="badge badge-ok">VERIFIED MINIMAL · 0 SENSITIVE PATTERNS</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Rows Sanitized</div><div class="val" id="kRows">0</div></div>
+        <div class="kpi"><div class="label">Fields Stripped</div><div class="val warn" id="kStripped">0</div></div>
+        <div class="kpi"><div class="label">IDs Pseudonymized</div><div class="val good" id="kMapped">0</div></div>
+        <div class="kpi"><div class="label">Inferred Categories</div><div class="val" id="kInferred">0</div></div>
+      </div>
+
+      <div id="strippedWrap">
+        <strong>Stripped Sensitive / Unnecessary Fields:</strong>
+        <div class="pill-list" id="strippedPills"></div>
+      </div>
+      <div id="keptWrap">
+        <strong>Retained Minimal Fields Only:</strong>
+        <div class="pill-list" id="keptPills"></div>
+      </div>
+
+      <textarea id="sanitizedOutput" readonly aria-label="Sanitized output"></textarea>
+
+      <div class="controls">
+        <button type="button" class="btn" id="copySanitizedBtn">Copy Sanitized Payload</button>
+        <button type="button" class="btn btn-secondary" id="downloadSanitizedBtn">Download Sanitized File</button>
+        <button type="button" class="btn btn-secondary" id="downloadMapBtn">Download Local ID Map (Keep Private)</button>
+        <span id="copyStatus" style="font-size:0.86rem;color:var(--muted);"></span>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0;">
+        <strong>Session Consistency Tip:</strong> Keep this tab open without wiping memory if you sanitize both <em>Stripe Balance Transactions</em> and <em>Expected Orders</em> for <code>match_transactions_to_settlement</code> — identical original charge/customer IDs map to the exact same temporary tokens across both files.
+      </p>
+    </section>
+
+    <section class="tool-box hidden" id="rehydrateBox">
+      <h2 style="margin-top:0;">3. Local ID Re-Hydration (Optional — Stays In-Browser)</h2>
+      <p style="color:var(--muted);font-size:0.9rem;">Paste a LedgerPulse MCP response (JSON, Markdown, QBO/Xero CSV, or IIF) containing temporary tokens like <code>TXN_0001</code> or <code>PO_0001</code> to restore your original IDs locally using the in-memory lookup table.</p>
+      <textarea id="mcpResponseInput" aria-label="MCP response to rehydrate" placeholder="Paste LedgerPulse MCP JSON / CSV / IIF response here..."></textarea>
+      <div class="controls">
+        <button type="button" class="btn btn-secondary" id="rehydrateBtn">Restore Original IDs Locally</button>
+        <button type="button" class="btn btn-secondary" id="copyRehydratedBtn">Copy Restored Output</button>
+      </div>
+      <textarea id="rehydratedOutput" readonly class="hidden" aria-label="Rehydrated output"></textarea>
+    </section>
+
+    <footer>
+      <p>AlphaLab (Rift Phase) &middot; 100% client-side sanitizer; zero external scripts, zero analytics. <a href="../legal/index.html">Terms &amp; Privacy</a>.</p>
+    </footer>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // Strict minimal field sets per LedgerPulse MCP tool profile
+    const PROFILE_FIELDS = {
+      balance_transactions: {
+        payout_reconcile: ["id", "type", "reporting_category", "amount", "fee", "net", "currency", "tax_amount", "created", "available_on"],
+        duplicate_detect: ["id", "type", "amount", "fee", "net", "currency", "customer_id", "created"],
+        settlement_match: ["id", "type", "reporting_category", "amount", "fee", "net", "currency", "source", "customer_id", "exchange_rate", "created", "available_on"]
+      },
+      expected_records: {
+        payout_reconcile: ["reference_id", "amount", "currency", "created"],
+        duplicate_detect: ["reference_id", "amount", "currency", "customer_id", "created"],
+        settlement_match: ["reference_id", "amount", "currency", "created", "customer_id", "stripe_charge_id"]
+      }
+    };
+
+    // Canonical alias mapping from common Stripe Dashboard CSV / API JSON headers
+    const BALANCE_ALIASES = {
+      id: "id",
+      balance_transaction_id: "id",
+      txn_id: "id",
+      type: "type",
+      transaction_type: "type",
+      reporting_category: "reporting_category",
+      category: "reporting_category",
+      amount: "amount",
+      gross: "amount",
+      gross_amount: "amount",
+      fee: "fee",
+      fees: "fee",
+      stripe_fee: "fee",
+      net: "net",
+      net_amount: "net",
+      currency: "currency",
+      tax_amount: "tax_amount",
+      tax: "tax_amount",
+      exchange_rate: "exchange_rate",
+      created: "created",
+      created_utc: "created",
+      created_date_utc: "created",
+      available_on: "available_on",
+      available_on_utc: "available_on",
+      available_on_date_utc: "available_on",
+      source: "source",
+      charge_id: "source",
+      stripe_charge_id: "source",
+      customer_id: "customer_id",
+      customer: "customer_id",
+      payout: "payout",
+      payout_id: "payout",
+      automatic_payout_id: "payout",
+      description: "_description_local_only",
+      customer_email: "_customer_email_local_only"
+    };
+
+    const EXPECTED_ALIASES = {
+      reference_id: "reference_id",
+      id: "reference_id",
+      invoice_id: "reference_id",
+      order_id: "reference_id",
+      amount: "amount",
+      gross: "amount",
+      currency: "currency",
+      created: "created",
+      created_utc: "created",
+      customer_id: "customer_id",
+      customer: "customer_id",
+      customer_email: "_customer_email_local_only",
+      stripe_charge_id: "stripe_charge_id",
+      source: "stripe_charge_id",
+      charge_id: "stripe_charge_id"
+    };
+
+    function luhnCheck(digits) {
+      let sum = 0;
+      let alt = false;
+      for (let i = digits.length - 1; i >= 0; i--) {
+        let n = digits.charCodeAt(i) - 48;
+        if (alt) { n *= 2; if (n > 9) n -= 9; }
+        sum += n;
+        alt = !alt;
+      }
+      return sum % 10 === 0;
+    }
+
+    function hasCardPan(text) {
+      const matches = text.match(/\b(?:\d[ -]?){13,19}\b/g) || [];
+      for (const m of matches) {
+        const digits = m.replace(/\D/g, "");
+        if (digits.length >= 13 && digits.length <= 19 && luhnCheck(digits)) return true;
+      }
+      return false;
+    }
+
+    const RESIDUAL_PATTERNS = [
+      { name: "email", test: (t) => /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(t) },
+      { name: "secret_key", test: (t) => /\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{10,}|\bBearer\s+[A-Za-z0-9._~+/=-]{10,}/i.test(t) },
+      { name: "card_pan", test: hasCardPan },
+      { name: "iban", test: (t) => /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/.test(t) },
+      { name: "ssn", test: (t) => /\b\d{3}-\d{2}-\d{4}\b/.test(t) }
+    ];
+
+    const SAMPLE_RAW_CSV = [
+      "id,Type,Reporting Category,Amount,Fee,Net,Currency,Automatic Payout ID,Source,Customer,Customer Name,Customer Email,Card Last4,Billing Address,Bank Account,Metadata,Description,Created date (UTC),Available On (UTC)",
+      "txn_3QzLive9001,charge,charge,4500.00,130.80,4369.20,usd,po_1QzRealPayout99,ch_3QzCharge001,cus_RealAlpha01,Jane Example,jane.example@acme.test,4242,\"123 Main St, Austin TX\",US1234567890,\"{\"\"plan\"\":\"\"annual\"\"}\",Annual Plan for Jane Example (jane.example@acme.test),2026-12-01 09:12:00,2026-12-03 00:00:00",
+      "txn_3QzLive9002,charge,charge,5500.00,159.80,5340.20,usd,po_1QzRealPayout99,ch_3QzCharge002,cus_RealBeta02,John Sample,john.sample@beta.test,1111,\"456 Oak Ave, Denver CO\",US9988776655,\"{\"\"seat\"\":\"\"12\"\"}\",Enterprise Addon Inv #411,2026-12-01 11:04:00,2026-12-03 00:00:00",
+      "txn_3QzLive9003,refund,refund,-350.00,0.00,-350.00,usd,po_1QzRealPayout99,re_3QzRefund001,cus_RealAlpha01,Jane Example,jane.example@acme.test,4242,\"123 Main St, Austin TX\",US1234567890,,Partial refund requested by Jane,2026-12-01 14:22:00,2026-12-03 00:00:00",
+      "txn_3QzLive9004,adjustment,,-150.00,0.00,-150.00,usd,po_1QzRealPayout99,dp_3QzDisp001,cus_RealBeta02,John Sample,john.sample@beta.test,1111,\"456 Oak Ave, Denver CO\",US9988776655,,Chargeback dispute withdrawal for John Sample,2026-12-01 16:05:00,2026-12-03 00:00:00",
+      "txn_3QzLive9005,adjustment,,-15.00,0.00,-15.00,usd,po_1QzRealPayout99,dp_3QzDisp001,cus_RealBeta02,John Sample,john.sample@beta.test,1111,\"456 Oak Ave, Denver CO\",US9988776655,,Stripe dispute fee,2026-12-01 16:05:05,2026-12-03 00:00:00",
+      "txn_3QzLive9006,payout,payout,-9194.40,0.00,-9194.40,usd,po_1QzRealPayout99,po_1QzRealPayout99,,,,,,,,STRIPE PAYOUT TO CHASE ****9876,2026-12-03 01:00:00,2026-12-03 01:00:00"
+    ].join("\n");
+
+    // Local-only in-memory bidirectional pseudonym registry (never persisted or transmitted)
+    const state = {
+      origToToken: { TXN: new Map(), SRC: new Map(), CUST: new Map(), PO: new Map(), REF: new Map() },
+      tokenToOrig: new Map(),
+      counters: { TXN: 0, SRC: 0, CUST: 0, PO: 0, REF: 0 },
+      lastOutputText: "",
+      lastOutputFormat: "json"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function normHeader(h) {
+      return String(h || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    }
+
+    function tokenize(prefix, rawVal) {
+      const val = String(rawVal ?? "").trim();
+      if (!val) return "";
+      const bucket = state.origToToken[prefix];
+      if (bucket.has(val)) return bucket.get(val);
+      state.counters[prefix] += 1;
+      const tok = `${prefix}_${String(state.counters[prefix]).padStart(4, "0")}`;
+      bucket.set(val, tok);
+      state.tokenToOrig.set(tok, val);
+      return tok;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+      const src = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (src[i + 1] === '"') { cur += '"'; i++; }
+            else { inQuotes = false; }
+          } else { cur += ch; }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cur); cur = "";
+        } else if (ch === "\n") {
+          row.push(cur);
+          if (row.some((c) => c.trim() !== "")) rows.push(row);
+          row = []; cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (inQuotes) throw new Error("Malformed CSV: unterminated quoted field.");
+      if (cur !== "" || row.length > 0) {
+        row.push(cur);
+        if (row.some((c) => c.trim() !== "")) rows.push(row);
+      }
+      if (rows.length < 2) throw new Error("CSV must include a header row and at least one data row.");
+      const headers = rows[0];
+      const objects = [];
+      for (let i = 1; i < rows.length; i++) {
+        const obj = {};
+        for (let c = 0; c < headers.length; c++) {
+          obj[headers[c]] = rows[i][c] ?? "";
+        }
+        objects.push(obj);
+      }
+      return { headers, rows: objects };
+    }
+
+    function parseRawInput(text) {
+      const trimmed = text.trim();
+      if (!trimmed) throw new Error("Input is empty.");
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        const parsed = JSON.parse(trimmed);
+        const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.data) ? parsed.data : null);
+        if (!arr || !arr.length) throw new Error("JSON must be a non-empty array or an object with a non-empty 'data' array.");
+        if (arr.some((x) => !x || typeof x !== "object" || Array.isArray(x))) {
+          throw new Error("All JSON array entries must be objects.");
+        }
+        const hdrSet = new Set();
+        for (const r of arr) { for (const k of Object.keys(r)) hdrSet.add(k); }
+        return { headers: [...hdrSet], rows: arr, inputKind: "json" };
+      }
+      const csvParsed = parseCSV(trimmed);
+      return { headers: csvParsed.headers, rows: csvParsed.rows, inputKind: "csv" };
+    }
+
+    function inferCategoryFromLocalDesc(desc, existingCat, txType) {
+      if (existingCat && String(existingCat).trim() !== "") return { cat: String(existingCat).trim().toLowerCase(), inferred: false };
+      const low = String(desc || "").toLowerCase();
+      if (!low) return { cat: "", inferred: false };
+      if (low.includes("dispute fee") || low.includes("chargeback fee")) return { cat: "dispute_fee", inferred: true };
+      if (low.includes("dispute") || low.includes("chargeback")) return { cat: "dispute", inferred: true };
+      if (low.includes("fx") || low.includes("exchange") || low.includes("currency conversion")) return { cat: "fx_adjustment", inferred: true };
+      return { cat: "", inferred: false };
+    }
+
+    function formatTimestamp(rawVal, truncateToDate) {
+      if (rawVal === undefined || rawVal === null || rawVal === "") return "";
+      if (!truncateToDate) return rawVal;
+      if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+        return new Date(rawVal * 1000).toISOString().slice(0, 10);
+      }
+      const s = String(rawVal).trim();
+      if (/^\d{9,11}$/.test(s)) {
+        return new Date(Number(s) * 1000).toISOString().slice(0, 10);
+      }
+      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      return isoMatch ? isoMatch[1] : s;
+    }
+
+    function safeCsvCell(val) {
+      const s = String(val ?? "");
+      const safe = (/^[=+\-@\t\r]/.test(s) || /^[=+\-@\t\r]/.test(s.trimStart())) ? "'" + s : s;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    function sanitizeRows(rawText, opts) {
+      const { headers, rows } = parseRawInput(rawText);
+      const dataset = opts.datasetType;
+      const profile = opts.toolProfile;
+      const pseudo = opts.pseudonymizeIds;
+      const truncateDate = opts.truncateDates && profile !== "duplicate_detect";
+      const aliasMap = dataset === "expected_records" ? EXPECTED_ALIASES : BALANCE_ALIASES;
+      const allowedOrder = PROFILE_FIELDS[dataset][profile];
+      const allowedSet = new Set(allowedOrder);
+
+      const strippedHeaders = new Set();
+      const keptFields = new Set();
+      let inferredCount = 0;
+
+      const sanitized = rows.map((row, idx) => {
+        const canonical = {};
+        let localDesc = "";
+        let localEmailKey = "";
+
+        for (const [origKey, origVal] of Object.entries(row)) {
+          const nk = normHeader(origKey);
+          const mapped = aliasMap[nk];
+          if (!mapped) {
+            strippedHeaders.add(origKey);
+            continue;
+          }
+          if (mapped === "_description_local_only") {
+            localDesc = String(origVal ?? "");
+            strippedHeaders.add(origKey);
+            continue;
+          }
+          if (mapped === "_customer_email_local_only") {
+            localEmailKey = String(origVal ?? "").trim().toLowerCase();
+            strippedHeaders.add(origKey);
+            continue;
+          }
+          if (mapped === "payout") {
+            // Track payout token locally if user wants a matching payout_id, never emit raw payout column
+            if (pseudo && origVal) tokenize("PO", origVal);
+            strippedHeaders.add(origKey);
+            continue;
+          }
+          if (!allowedSet.has(mapped)) {
+            strippedHeaders.add(origKey);
+            continue;
+          }
+          canonical[mapped] = origVal;
+        }
+
+        const cleanRow = {};
+        if (dataset === "balance_transactions") {
+          const { cat, inferred } = inferCategoryFromLocalDesc(localDesc, canonical.reporting_category, canonical.type);
+          if (inferred) inferredCount += 1;
+          if (cat && allowedSet.has("reporting_category")) {
+            canonical.reporting_category = cat;
+          }
+        }
+
+        // If customer_id is needed for profile, never transmit raw email; pseudonymize customer or email fallback
+        if (allowedSet.has("customer_id")) {
+          const rawCust = canonical.customer_id ? String(canonical.customer_id).trim() : localEmailKey;
+          if (rawCust) {
+            canonical.customer_id = tokenize("CUST", rawCust); // ALWAYS pseudonymize customer identifiers
+          } else {
+            delete canonical.customer_id;
+          }
+        }
+
+        for (const field of allowedOrder) {
+          let val = canonical[field];
+          if (val === undefined || val === null || val === "") {
+            if (field === "id") val = `row_${idx + 1}`;
+            else if (field === "reference_id") val = `exp_${idx + 1}`;
+            else continue;
+          }
+
+          if (field === "id") {
+            val = pseudo ? tokenize("TXN", val) : String(val).trim();
+          } else if (field === "reference_id") {
+            val = pseudo ? tokenize("REF", val) : String(val).trim();
+          } else if (field === "source" || field === "stripe_charge_id") {
+            val = pseudo ? tokenize("SRC", val) : String(val).trim();
+          } else if (field === "currency") {
+            val = String(val).trim().toUpperCase();
+          } else if (field === "type" || field === "reporting_category") {
+            val = String(val).trim().toLowerCase();
+          } else if (field === "created" || field === "available_on") {
+            val = formatTimestamp(val, truncateDate);
+          }
+
+          cleanRow[field] = val;
+          keptFields.add(field);
+        }
+        return cleanRow;
+      });
+
+      const cols = allowedOrder.filter((f) => keptFields.has(f));
+      let outputText = "";
+      if (opts.outputFormat === "csv") {
+        const lines = [cols.map(safeCsvCell).join(",")];
+        for (const r of sanitized) {
+          lines.push(cols.map((c) => safeCsvCell(r[c] ?? "")).join(","));
+        }
+        outputText = lines.join("\n") + "\n";
+      } else {
+        outputText = JSON.stringify(sanitized, null, 2);
+      }
+
+      const residualHits = [];
+      for (const pat of RESIDUAL_PATTERNS) {
+        if (pat.test(outputText)) residualHits.push(pat.name);
+      }
+
+      return {
+        sanitized,
+        outputText,
+        strippedHeaders: [...strippedHeaders],
+        keptFields: cols,
+        inferredCount,
+        mappedCount: state.tokenToOrig.size,
+        residualHits
+      };
+    }
+
+    function renderPills(container, items, emptyText) {
+      const frag = document.createDocumentFragment();
+      if (!items.length) {
+        const sp = document.createElement("span");
+        sp.className = "pill";
+        sp.textContent = emptyText;
+        frag.appendChild(sp);
+      } else {
+        for (const item of items) {
+          const sp = document.createElement("span");
+          sp.className = "pill";
+          sp.textContent = item;
+          frag.appendChild(sp);
+        }
+      }
+      container.replaceChildren(frag);
+    }
+
+    function runSanitize() {
+      const errEl = $("errMsg");
+      errEl.classList.add("hidden");
+      $("copyStatus").textContent = "";
+      const raw = $("rawInput").value;
+      if (!raw.trim()) {
+        errEl.textContent = "Load a CSV/JSON file or click 'Load Synthetic PII Sample' first.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      try {
+        const res = sanitizeRows(raw, {
+          datasetType: $("datasetType").value,
+          toolProfile: $("toolProfile").value,
+          outputFormat: $("outputFormat").value,
+          pseudonymizeIds: $("pseudonymizeIds").checked,
+          truncateDates: $("truncateDates").checked
+        });
+
+        state.lastOutputText = res.outputText;
+        state.lastOutputFormat = $("outputFormat").value;
+
+        $("kRows").textContent = String(res.sanitized.length);
+        $("kStripped").textContent = String(res.strippedHeaders.length);
+        $("kMapped").textContent = String(res.mappedCount);
+        $("kInferred").textContent = String(res.inferredCount);
+
+        const badge = $("auditBadge");
+        if (res.residualHits.length) {
+          badge.textContent = `CHECK WARNING: ${res.residualHits.join(", ")} pattern found`;
+          badge.className = "badge badge-err";
+        } else {
+          badge.textContent = "VERIFIED MINIMAL · 0 SENSITIVE PATTERNS";
+          badge.className = "badge badge-ok";
+        }
+
+        renderPills($("strippedPills"), res.strippedHeaders, "None (input was already minimal)");
+        renderPills($("keptPills"), res.keptFields, "None");
+        $("sanitizedOutput").value = res.outputText;
+        $("outputBox").classList.remove("hidden");
+        $("rehydrateBox").classList.remove("hidden");
+      } catch (e) {
+        errEl.textContent = e && e.message ? e.message : "Failed to parse input.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function rehydrateText(inputText) {
+      if (!inputText || state.tokenToOrig.size === 0) return inputText;
+      return inputText.replace(/\b(?:TXN|SRC|CUST|PO|REF)_\d{4,}\b/g, (tok) => state.tokenToOrig.get(tok) || tok);
+    }
+
+    function downloadBlob(text, filename, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    $("loadSampleBtn").addEventListener("click", () => {
+      $("datasetType").value = "balance_transactions";
+      $("rawInput").value = SAMPLE_RAW_CSV;
+      runSanitize();
+    });
+    $("sanitizeBtn").addEventListener("click", runSanitize);
+    $("rawFile").addEventListener("change", (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { $("rawInput").value = String(reader.result || ""); runSanitize(); };
+      reader.readAsText(f);
+    });
+    $("wipeBtn").addEventListener("click", () => {
+      for (const k of Object.keys(state.origToToken)) {
+        state.origToToken[k].clear();
+        state.counters[k] = 0;
+      }
+      state.tokenToOrig.clear();
+      state.lastOutputText = "";
+      $("rawInput").value = "";
+      $("sanitizedOutput").value = "";
+      $("mcpResponseInput").value = "";
+      $("rehydratedOutput").value = "";
+      $("rehydratedOutput").classList.add("hidden");
+      $("outputBox").classList.add("hidden");
+      $("rehydrateBox").classList.add("hidden");
+      $("errMsg").classList.add("hidden");
+      $("rawFile").value = "";
+    });
+    $("copySanitizedBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.lastOutputText);
+        $("copyStatus").textContent = "Copied sanitized payload to clipboard.";
+      } catch {
+        $("sanitizedOutput").select();
+        $("copyStatus").textContent = "Select and copy the text box above.";
+      }
+    });
+    $("downloadSanitizedBtn").addEventListener("click", () => {
+      if (!state.lastOutputText) return;
+      const ext = state.lastOutputFormat === "csv" ? "csv" : "json";
+      const mime = ext === "csv" ? "text/csv;charset=utf-8" : "application/json;charset=utf-8";
+      downloadBlob(state.lastOutputText, `ledgerpulse_sanitized.${ext}`, mime);
+    });
+    $("downloadMapBtn").addEventListener("click", () => {
+      const mapObj = {
+        warning: "KEEP PRIVATE AND LOCAL ONLY. NEVER UPLOAD THIS MAPPING FILE TO AI PROVIDERS OR HOSTED MCP.",
+        token_to_original: Object.fromEntries(state.tokenToOrig.entries())
+      };
+      downloadBlob(JSON.stringify(mapObj, null, 2), "ledgerpulse_local_id_map_PRIVATE.json", "application/json;charset=utf-8");
+    });
+    $("rehydrateBtn").addEventListener("click", () => {
+      const restored = rehydrateText($("mcpResponseInput").value);
+      $("rehydratedOutput").value = restored;
+      $("rehydratedOutput").classList.remove("hidden");
+    });
+    $("copyRehydratedBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("rehydratedOutput").value);
+      } catch {
+        $("rehydratedOutput").select();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
