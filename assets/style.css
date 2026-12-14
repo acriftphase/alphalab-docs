@@ -11,8 +11,10 @@
   --code-bg: #0b0f14;
 }
 * { box-sizing: border-box; }
-body {
+html, body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -56,6 +58,7 @@ h1 { font-size: 2rem; margin-top: 0.4em; }
   border-radius: 7px;
   font-weight: 600;
   font-size: 0.94rem;
+  margin: 0 8px 10px 0;
 }
 .btn:hover { background: var(--accent-hover); text-decoration: none; }
 .btn-secondary {
@@ -77,6 +80,7 @@ code {
 }
 table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
   margin: 18px 0;
   font-size: 0.94rem;
@@ -88,6 +92,18 @@ th, td {
   vertical-align: top;
 }
 th { background: var(--surface); }
+@media (max-width: 720px) {
+  h1 { font-size: 1.55rem; }
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  th, td {
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+}
 .notice {
   background: rgba(59, 130, 246, 0.08);
   border-left: 3px solid var(--accent);
