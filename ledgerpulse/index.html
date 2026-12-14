@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LedgerPulse Documentation — Deterministic Stripe Payout Reconciliation</title>
-  <meta name="description" content="Quickstart guide for LedgerPulse: stateless ISO-4217 exact Decimal Stripe payout decomposition, dispute fee clearing, month-end cutoffs, and QBO/Xero journals." />
+  <title>LedgerPulse — Reconcile Stripe Payouts to the Exact Penny (QBO, Xero &amp; MCP)</title>
+  <meta name="description" content="Deterministic Stripe payout reconciliation using exact ISO-4217 Decimal math — zero bank logins, zero live Stripe secret keys. Produces balanced QuickBooks Online, Xero, and Desktop (.iif) journals via browser or MCP." />
   <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/index.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="LedgerPulse Documentation — Deterministic Stripe Payout Reconciliation" />
-  <meta property="og:description" content="Quickstart guide for LedgerPulse: stateless ISO-4217 exact Decimal Stripe payout decomposition, dispute fee clearing, month-end cutoffs, and QBO/Xero journals." />
+  <meta property="og:title" content="LedgerPulse — Reconcile Stripe Payouts to the Exact Penny" />
+  <meta property="og:description" content="Explain why your Stripe bank deposit does not match gross sales in seconds. Exact Decimal bridge across fees, refunds, $15 disputes, FX deltas, and month-end cutoffs. Free browser tool + Pro $15/mo MCP." />
   <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/ledgerpulse/index.html" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script type="application/ld+json">
@@ -17,7 +17,7 @@
     "@type": "SoftwareApplication",
     "name": "LedgerPulse",
     "applicationCategory": "BusinessApplication",
-    "operatingSystem": "Cross-platform (MCP Streamable HTTP)",
+    "operatingSystem": "Cross-platform (Browser & MCP Streamable HTTP)",
     "url": "https://mcpize.com/mcp/ledgerpulse",
     "identifier": "io.github.acriftphase/ledgerpulse",
     "offers": [
@@ -32,10 +32,10 @@
 <body>
   <nav>
     <div class="nav-inner">
-      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <a class="brand" href="../index.html">AlphaLab</a>
       <div class="links">
-        <a href="index.html">LedgerPulse</a>
-        <a href="reconciler.html"><strong>Free Reconciler</strong></a>
+        <a href="index.html"><strong>LedgerPulse</strong></a>
+        <a href="reconciler.html">Free Browser Reconciler</a>
         <a href="stripe-payout-doesnt-match-quickbooks.html">Mismatch Guide</a>
         <a href="synder-a2x-alternative-stripe-journal-csv.html">vs Synder &amp; A2X</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
@@ -43,17 +43,52 @@
     </div>
   </nav>
   <main class="wrap">
-    <h1>LedgerPulse Documentation</h1>
-    <p class="sub">Stateless, read-only Stripe Balance Transaction reconciliation using pure ISO-4217 <code>Decimal</code> math — zero banking logins, zero Stripe live secret keys, and zero database persistence.</p>
+    <h1>Reconcile Stripe Payouts to the Exact Penny — Zero Bank Logins</h1>
+    <p class="sub">Stop hunting why your Stripe bank deposit doesn't match gross sales at month-end close. LedgerPulse uses exact ISO-4217 <code>Decimal</code> math to decompose fees, refunds, $15 dispute fees, FX deltas, reserves, and cutoff timing into balanced QuickBooks Online, Xero, and Desktop (<code>.iif</code>) journals — without storing financial records or requesting bank/Stripe secret keys.</p>
 
     <p>
-      <a class="btn" href="reconciler.html">Try Free In-Browser CSV Reconciler (No Login)</a>
-      <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=ledgerpulse_docs_hero">Get Free API Key (10 calls/mo)</a>
-      <a class="btn btn-secondary" href="stripe-payout-doesnt-match-quickbooks.html">Fix Deposit Mismatches</a>
-      <a class="btn btn-secondary" href="stripe-quickbooks-desktop-iif-payout-export.html">QBO / Desktop (.iif) Guide</a>
+      <a class="btn" href="reconciler.html">Try Free Browser CSV Reconciler (0 Login)</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=ledgerpulse_docs_hero">Automate via MCP / API (Free 10 calls &rarr; Pro $15/mo)</a>
+      <a class="btn btn-secondary" href="stripe-payout-doesnt-match-quickbooks.html">Fix Payout Mismatches</a>
     </p>
 
-    <h2>1-Minute Client Setup</h2>
+    <h2>See a Real Payout Discrepancy Explained in 10 Seconds</h2>
+    <p>Synthetic Stripe batch: <strong>$2,500.00</strong> expected gross sales vs. <strong>$2,186.90</strong> net bank deposit (<code>-$313.10</code> gap). LedgerPulse reconciles every cent with zero fabricated plugs and emits a formula-safe balanced QuickBooks journal:</p>
+    <pre><code>{
+  "verdict": "EXPLAINED",
+  "payout_id": "po_dec_2026_01",
+  "expected_gross_total": "2500.00",
+  "observed_bank_deposit": "2186.90",
+  "total_gap_expected_minus_deposit": "-313.10",
+  "explained_buckets": {
+    "stripe_processing_fees": "-88.10",
+    "refunds": "-200.00",
+    "dispute_principal": "-25.00"
+  },
+  "unexplained_residual": "0.00"
+}</code></pre>
+    <pre><code>*JournalNo,*JournalDate,Currency,*AccountName,*Debits,*Credits,Description
+po_dec_2026_01,2026-12-03,USD,Stripe Clearing / Bank Deposit,2186.90,0.00,Net settlement payout
+po_dec_2026_01,2026-12-03,USD,Gross Stripe Sales (Ex-Tax),0.00,2500.00,Settled gross charges
+po_dec_2026_01,2026-12-03,USD,Stripe Processing Fees,88.10,0.00,Processing fees
+po_dec_2026_01,2026-12-03,USD,Customer Refunds,200.00,0.00,Customer refunds
+po_dec_2026_01,2026-12-03,USD,Dispute / Chargeback Losses,25.00,0.00,Disputes</code></pre>
+
+    <h2>Transparent Pricing — Free Single-CSV Tool vs. Automated Close</h2>
+    <table>
+      <thead>
+        <tr><th>Plan</th><th>Price</th><th>Included Volume</th><th>What You Get</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Browser CSV Reconciler</strong></td><td><strong>$0</strong></td><td>Unlimited (manual, 1 CSV)</td><td>100% client-side browser tool for occasional single-payout CSV tie-outs &amp; QBO/Xero/IIF exports.</td></tr>
+        <tr><td><strong>Hosted MCP Free</strong></td><td><strong>$0/mo</strong></td><td>10 automated calls/mo</td><td>Test all 5 tools inside Claude, Cursor, or n8n workflows (order matching, duplicate checks, discrepancy bridges).</td></tr>
+        <tr><td><strong>Pro</strong></td><td><strong>$15/mo</strong></td><td>1,500 calls/mo</td><td>Recurring month-end close automation across daily payouts, order-to-settlement matching, duplicate retry detection, and batch journal generation.</td></tr>
+        <tr><td><strong>Team / Bookkeeping Firm</strong></td><td><strong>$79/mo</strong></td><td>10,000 calls/mo</td><td>Multi-client accounting agencies automating dozens of client Stripe payout reconciliations without per-entity sync bloat.</td></tr>
+      </tbody>
+    </table>
+    <p><a class="btn" href="https://mcpize.com/mcp/ledgerpulse?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=ledgerpulse_pricing_cta">Get Instant API Key or Subscribe Self-Serve on MCPize &rarr;</a></p>
+
+    <h2>1-Minute MCP Setup (Claude, Cursor, VS Code, n8n)</h2>
     <pre><code>npx mcpize install ledgerpulse --client claude-code
 # or --client cursor / --client vscode</code></pre>
     <p>Or configure Streamable HTTP manually with your MCPize Bearer token:</p>
@@ -68,7 +103,7 @@
     }
   }
 }</code></pre>
-    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/ledgerpulse</code> &middot; <a href="https://glama.ai/mcp/connectors/io.github.acriftphase/ledgerpulse">Glama MCP Connector Listing</a></p>
+    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/ledgerpulse</code> &middot; <a href="https://glama.ai/mcp/connectors/io.github.acriftphase/ledgerpulse">Glama Connector</a> &middot; <a href="synder-a2x-alternative-stripe-journal-csv.html">Compare vs Synder &amp; A2X</a></p>
 
     <h2>Five Deterministic Reconciliation Tools</h2>
     <table>
@@ -78,14 +113,14 @@
       <tbody>
         <tr><td><code>reconcile_stripe_payout</code></td><td>Penny-exact decomposition across gross charges, fees, refunds, taxes, $15 dispute fees, chargeback reversals, FX conversion deltas, reserves, and payout reversals.</td></tr>
         <tr><td><code>match_transactions_to_settlement</code></td><td>Matches internal expected orders against settled Stripe batches in O(N+M) time, flagging month-end timing accruals and orphan events.</td></tr>
-        <tr><td><code>detect_duplicate_transactions</code></td><td>Flags duplicate transaction IDs and same-customer rapid retry charges.</td></tr>
+        <tr><td><code>detect_duplicate_transactions</code></td><td>Flags duplicate transaction IDs and same-customer rapid retry charges inside configurable retry windows.</td></tr>
         <tr><td><code>explain_payout_discrepancy</code></td><td>Constructs a signed bridge from gross expected revenue to net bank deposit, isolating any residual variance without forcing fake plugs.</td></tr>
         <tr><td><code>generate_reconciliation_report</code></td><td>Generates balanced double-entry journal exports for QBO and Xero with CSV formula injection neutralization.</td></tr>
       </tbody>
     </table>
 
     <div class="notice">
-      <strong>Read-Only Advisory Disclaimer:</strong> LedgerPulse performs computational reconciliation on exported Stripe JSON/CSV snapshots. It does not accept bank credentials or Stripe secret keys, does not store customer snapshots, and does not constitute CPA, accounting, tax, or audit advice. Always review default clearing account codes (1010/4000/5100) before posting journals.
+      <strong>Read-Only Advisory Disclaimer:</strong> LedgerPulse performs computational reconciliation on exported Stripe JSON/CSV snapshots. A balanced journal verifies arithmetic equality of the submitted snapshot only and does not guarantee accounting, tax, or audit completeness. It does not accept bank credentials or Stripe secret keys, does not store customer snapshots, and does not constitute CPA, accounting, tax, or audit advice. Always review default clearing account codes (1010/4000/5100) before posting journals. Our native Stripe Marketplace app (<code>com.riftphase.ledgerpulse v0.2.2</code>) is currently pending Stripe review.
     </div>
 
     <footer>

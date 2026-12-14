@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>QueryGate Documentation — Empirical PostgreSQL Migration &amp; EXPLAIN Verification</title>
-  <meta name="description" content="Quickstart guide for QueryGate: isolated non-superuser PostgreSQL migration lock checks, relfilenode rewrite detection, and before/after EXPLAIN regression diffs." />
+  <title>QueryGate — Catch PostgreSQL Migration Locks, Rewrites &amp; EXPLAIN Regressions Before Merge</title>
+  <meta name="description" content="Zero-credential PostgreSQL migration guard for GitHub PRs, Cursor, and Claude Code. Executes DDL in an isolated PG 11-18 sandbox to trace pg_locks, prove relfilenode table rewrites, catch orphaned INT foreign keys, and diff EXPLAIN plans." />
   <link rel="canonical" href="https://acriftphase.github.io/alphalab-docs/querygate/index.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="QueryGate Documentation — Empirical PostgreSQL Migration &amp; EXPLAIN Verification" />
-  <meta property="og:description" content="Quickstart guide for QueryGate: isolated non-superuser PostgreSQL migration lock checks, relfilenode rewrite detection, and before/after EXPLAIN regression diffs." />
+  <meta property="og:title" content="QueryGate — Catch PostgreSQL Migration Locks &amp; Table Rewrites Before Merge" />
+  <meta property="og:description" content="Empirical PostgreSQL sandbox verification for PRs and AI coding agents — zero production credentials required. Free browser check, keyless GitHub Action, Pro $15/mo." />
   <meta property="og:url" content="https://acriftphase.github.io/alphalab-docs/querygate/index.html" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script type="application/ld+json">
@@ -17,7 +17,7 @@
     "@type": "SoftwareApplication",
     "name": "QueryGate",
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Cross-platform (MCP Streamable HTTP)",
+    "operatingSystem": "Cross-platform (MCP Streamable HTTP & GitHub Actions)",
     "url": "https://mcpize.com/mcp/querygate",
     "identifier": "io.github.acriftphase/querygate",
     "offers": [
@@ -32,35 +32,81 @@
 <body>
   <nav>
     <div class="nav-inner">
-      <a class="brand" href="../index.html">AlphaLab Docs</a>
+      <a class="brand" href="../index.html">AlphaLab</a>
       <div class="links">
-        <a href="index.html">QueryGate</a>
-        <a href="checker.html"><strong>Free Checker</strong></a>
-        <a href="pg16-lock-rewrite-benchmark.html">PG Benchmark</a>
-        <a href="access-exclusive-table-rewrite-ci.html">Rewrite Locks CI</a>
+        <a href="index.html"><strong>QueryGate</strong></a>
+        <a href="checker.html">Free Browser Checker</a>
+        <a href="pg16-lock-rewrite-benchmark.html">Benchmark</a>
         <a href="querygate-vs-static-sql-linters.html">vs Static Linters</a>
+        <a href="supabase-prisma-drizzle-migration-ci-safety.html">Prisma / Drizzle / Supabase</a>
         <a href="../legal/index.html">Terms &amp; Privacy</a>
       </div>
     </div>
   </nav>
   <main class="wrap">
-    <h1>QueryGate Documentation</h1>
-    <p class="sub">Zero-credential PostgreSQL migration safety, real <code>pg_locks</code> lock tracing, physical table-rewrite detection, and <code>EXPLAIN (FORMAT JSON)</code> plan diffing.</p>
+    <h1>Stop Postgres Migrations From Locking Production Tables</h1>
+    <p class="sub">QueryGate runs your DDL inside an isolated, zero-credential PostgreSQL 11–18 sandbox to prove real <code>pg_locks</code>, physical <code>relfilenode</code> table rewrites, orphaned <code>INT -&gt; BIGINT</code> foreign keys, and <code>EXPLAIN</code> plan regressions — directly in GitHub PRs, Claude Code, and Cursor.</p>
 
     <p>
-      <a class="btn" href="checker.html">Try Free Browser Checker (No Login)</a>
-      <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">GitHub Action (v0.2.3)</a>
-      <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_docs_hero">Get Free API Key (20 calls/mo)</a>
-      <a class="btn btn-secondary" href="pg16-lock-rewrite-benchmark.html">CI Signal-to-Noise Benchmark</a>
-      <a class="btn btn-secondary" href="supabase-prisma-drizzle-migration-ci-safety.html">Supabase/Prisma/Drizzle</a>
+      <a class="btn" href="checker.html">Try Free Browser Preview (0 Login)</a>
+      <a class="btn btn-secondary" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_docs_hero">Start Free Sandbox (20 calls/mo) &rarr; Pro $15/mo</a>
+      <a class="btn btn-secondary" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install Keyless GitHub Action (v0.2.3)</a>
     </p>
 
-    <h2>1-Minute Client Setup</h2>
-    <p>Sign up on <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_setup">MCPize</a> for a free API key (20 calls/month; Pro $15/mo), then install in Claude Code, Cursor, or VS Code:</p>
+    <h2>See What QueryGate Catches in 10 Seconds (Real Sandbox Output)</h2>
+    <p>Given a routine migration widening a primary key and dropping an index (<code>ALTER TABLE users ALTER COLUMN id TYPE BIGINT; DROP INDEX idx_orders_customer_id;</code>), QueryGate executes it inside a disposable non-superuser <code>qg_sandbox</code> role and returns verified engine evidence:</p>
+    <pre><code>{
+  "verdict": "FAIL",
+  "risk_score_0_100": 100,
+  "execution_mode_used": "static_and_sandbox",
+  "findings": [
+    {
+      "rule_id": "QGE004",
+      "severity": "CRITICAL",
+      "verification_source": "OBSERVED_POSTGRES_EXECUTION",
+      "lock_mode": "ACCESS EXCLUSIVE",
+      "evidence": {
+        "table": "users",
+        "relfilenode_before": 16386,
+        "relfilenode_after": 16411,
+        "lock_timeout_configured": false
+      },
+      "remediation": "Use expand-and-contract (nullable BIGINT column -> batched backfill -> swap with SET LOCAL lock_timeout)."
+    }
+  ]
+}</code></pre>
+    <p class="sub">Static SQL linters only parse syntax. QueryGate empirically proves physical table rewrites (<code>relfilenode</code> delta), orphaned child FK columns (<code>QGE005</code>), and BEFORE/AFTER <code>EXPLAIN</code> regressions without touching production.</p>
+
+    <h2>Transparent Pricing — Free Preview vs. Automated Sandbox Guard</h2>
+    <table>
+      <thead>
+        <tr><th>Plan</th><th>Price</th><th>Included Volume</th><th>What You Get</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Browser Static Checker</strong></td><td><strong>$0</strong></td><td>Unlimited (in-browser)</td><td>100% client-side static DDL syntax &amp; lock checks (no database execution; SQL never leaves browser).</td></tr>
+        <tr><td><strong>Hosted Sandbox Free</strong></td><td><strong>$0/mo</strong></td><td>20 sandbox calls/mo</td><td>Full isolated PostgreSQL sandbox (<code>pg_locks</code>, <code>relfilenode</code>, <code>EXPLAIN</code>) in Claude Code, Cursor, or GitHub Actions.</td></tr>
+        <tr><td><strong>Pro</strong></td><td><strong>$15/mo</strong></td><td>2,500 sandbox calls/mo</td><td>Every PR &amp; AI coding-agent migration verified automatically across active repos — zero Docker/Postgres setup in CI.</td></tr>
+        <tr><td><strong>Team</strong></td><td><strong>$49/mo</strong></td><td>10,000 sandbox calls/mo</td><td>Multi-repo CI/CD &amp; team-wide Cursor / Claude Code migration verification with deterministic JSON/Markdown reports.</td></tr>
+      </tbody>
+    </table>
+    <p><a class="btn" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=querygate_pricing_cta">Get Instant API Key or Subscribe Self-Serve on MCPize &rarr;</a></p>
+
+    <h2>2-Minute Setup (GitHub PRs, Claude Code, Cursor, VS Code)</h2>
+    <p><strong>Option 1 — Keyless GitHub Action (instant static PR check; add <code>api-key</code> for full empirical Postgres sandbox):</strong></p>
+    <pre><code>- uses: acriftphase/querygate-action@v0.2.3
+  with:
+    migration-paths: "migrations/**/*.sql"
+    schema-file: schema.sql
+    api-key: ${{ secrets.MCPIZE_API_KEY }} # optional for keyless static preview; add for live PG sandbox
+    fail-on: high
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+    <p><strong>Option 2 — 1-Command MCP Install (Claude Code / Cursor / VS Code):</strong></p>
     <pre><code>npx mcpize install querygate --client claude-code
 # or --client cursor / --client vscode</code></pre>
 
-    <p>Or paste Streamable HTTP manually into your MCP client config:</p>
+    <p>Or add Streamable HTTP manually:</p>
     <pre><code>{
   "mcpServers": {
     "querygate": {
@@ -72,7 +118,7 @@
     }
   }
 }</code></pre>
-    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/querygate</code> &middot; <a href="https://glama.ai/mcp/connectors/io.github.acriftphase/querygate">Glama MCP Connector Listing</a></p>
+    <p><strong>Official MCP Registry ID:</strong> <code>io.github.acriftphase/querygate</code> &middot; <a href="https://glama.ai/mcp/connectors/io.github.acriftphase/querygate">Glama Connector</a> &middot; <a href="pg16-lock-rewrite-benchmark.html">20-Case AlphaLab-Authored Benchmark</a></p>
 
     <h2>Four Read-Only Tools</h2>
     <table>
@@ -80,24 +126,16 @@
         <tr><th>Tool Name</th><th>What It Verifies</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>check_migration_safety</code></td><td>Combines PostgreSQL 11–18 AST static checks with ephemeral <code>qg_sandbox</code> execution to trace held <code>pg_locks</code>, detect physical <code>relfilenode</code> table rewrites, and verify workload queries.</td></tr>
-        <tr><td><code>analyze_query_plan</code></td><td>Executes read-only <code>EXPLAIN (FORMAT JSON)</code> against your synthetic schema and surfaces sequential scans, high-cost sorts, or missing index signals.</td></tr>
+        <tr><td><code>check_migration_safety</code></td><td>Combines PostgreSQL 11–18 AST static checks with ephemeral <code>qg_sandbox</code> execution to trace held <code>pg_locks</code>, detect physical <code>relfilenode</code> table rewrites, flag orphaned FK widths (<code>QGE005</code>), and verify workload queries.</td></tr>
+        <tr><td><code>analyze_query_plan</code></td><td>Executes read-only <code>EXPLAIN (FORMAT JSON)</code> against your synthetic schema and surfaces sequential scans, disk sorts, or missing index signals.</td></tr>
         <tr><td><code>compare_query_plans</code></td><td>Captures BEFORE vs AFTER <code>EXPLAIN (FORMAT JSON)</code> metrics across migration DDL to quantify planner cost ratios and dropped indexes.</td></tr>
         <tr><td><code>validate_database_indexes</code></td><td>Tests candidate <code>CREATE INDEX CONCURRENTLY</code> definitions against synthetic row counts to confirm measured planner cost reduction.</td></tr>
       </tbody>
     </table>
 
-    <h2>Reproducible CLI Example</h2>
-    <pre><code>npx --yes mcpize run querygate/check_migration_safety '{
-  "migration_sql": "ALTER TABLE orders ALTER COLUMN customer_id TYPE BIGINT;",
-  "baseline_schema_sql": "CREATE TABLE orders (id INT PRIMARY KEY, status TEXT, customer_id INT);",
-  "workload_queries": ["SELECT id FROM orders WHERE customer_id = 42;"],
-  "pg_version": 16
-}'</code></pre>
-
     <h2>Security &amp; Limitations</h2>
     <div class="notice">
-      <strong>Advisory Tool Only:</strong> QueryGate never connects to production databases and accepts zero production credentials. DDL and queries execute in disposable per-request unprivileged PostgreSQL roles (<code>3s statement_timeout</code>, <code>1.5s lock_timeout</code>) with <code>COPY TO PROGRAM</code>, <code>pg_read_file</code>, <code>DO</code>, and external links blocked at AST parse time. Default synthetic 12k-row statistics approximate production skew unless <code>table_row_estimates</code> is supplied.
+      <strong>Zero Production Credentials &amp; Advisory Scope:</strong> QueryGate never connects to production databases. DDL and queries execute in disposable per-request unprivileged PostgreSQL roles (<code>3s statement_timeout</code>, <code>1.5s lock_timeout</code>) with <code>COPY TO PROGRAM</code>, <code>pg_read_file</code>, <code>DO</code>, and external links blocked at AST parse time. Default synthetic 12k-row statistics approximate production skew unless <code>table_row_estimates</code> is supplied; wall-clock production durations are never predicted and passing checks do not guarantee production database safety.
     </div>
 
     <footer>
