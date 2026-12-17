@@ -1,6 +1,6 @@
 {
   "publisher": "Rift Phase (AlphaLab division)",
-  "updated": "2026-12-13",
+  "updated": "2026-12-17",
   "documentation_base_url": "https://acriftphase.github.io/alphalab-docs/",
   "legal_summary_url": "https://acriftphase.github.io/alphalab-docs/legal/index.html",
   "products": [
@@ -34,7 +34,9 @@
       "interactive_demo_url": "https://acriftphase.github.io/alphalab-docs/ledgerpulse/reconciler.html",
       "official_mcp_registry_id": "io.github.acriftphase/ledgerpulse",
       "marketplace_url": "https://mcpize.com/mcp/ledgerpulse",
-      "stripe_app_status": "submitted_pending_review",
+      "stripe_app_status": "live",
+      "stripe_marketplace_url": "https://marketplace.stripe.com/apps/ledgerpulse",
+      "stripe_app_version": "0.2.3",
       "mcp_streamable_http_url": "https://ledgerpulse.mcpize.run/mcp",
       "authentication": "Bearer API key (MCPize Free/Pro/Team) or MCPize OAuth",
       "credentials_required_by_target_system": "None (accepts exported JSON/CSV snapshots; zero Stripe secret keys or bank logins)",
