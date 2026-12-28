@@ -138,7 +138,7 @@
       <strong>Zero Production Credentials &amp; Advisory Scope:</strong> QueryGate never connects to production databases. DDL and queries execute in disposable per-request unprivileged PostgreSQL roles (<code>3s statement_timeout</code>, <code>1.5s lock_timeout</code>) with <code>COPY TO PROGRAM</code>, <code>pg_read_file</code>, <code>DO</code>, and external links blocked at AST parse time. Default synthetic 12k-row statistics approximate production skew unless <code>table_row_estimates</code> is supplied; wall-clock production durations are never predicted and passing checks do not guarantee production database safety.
     </div>
 
-    <footer>
+    <!-- rp-start --><section style="margin:32px auto;padding:0 5%;max-width:960px"><h2>Practical guides</h2><p><a href="https://acriftphase.github.io/alphalab-docs/querygate/postgres-check-constraint-not-valid.html">How to add a PostgreSQL CHECK constraint with NOT VALID</a></p><a href="https://acriftphase.github.io/alphalab-docs/guides/">Search all guides →</a></section><!-- rp-end --><footer>
       <p>Rift Phase (AlphaLab division) &middot; <a href="../legal/index.html">Terms, Privacy &amp; Disclaimers</a></p>
     </footer>
   </main>
