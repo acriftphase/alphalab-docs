@@ -101,6 +101,12 @@
       </div>
       <p id="verdictSummary" style="margin-top:10px;"></p>
       <div id="findingsList"></div>
+      <aside style="margin:1.4rem 0;padding:1rem 1.25rem;border:1px solid var(--border);border-radius:14px;background:rgba(75,141,255,.065)">
+        <h3>Need this check on every pull request?</h3>
+        <p>The free browser preview flags patterns in SQL. For a repeatable review, try QueryGate’s GitHub Action. For a hosted PostgreSQL sandbox and query plan comparisons, start with 20 free calls a month. Pro covers 2,500 calls for $15 a month.</p>
+        <a class="btn" data-rp-plan href="https://mcpize.com/mcp/querygate?utm_source=riftphase&amp;utm_medium=demo&amp;utm_campaign=qg_pr">Compare hosted plans on MCPize →</a>
+        <p style="margin-bottom:0;font-size:.9rem">Opening plans does not transfer your SQL or start a subscription.</p>
+      </aside>
     </section>
 
     <section class="card">
@@ -320,5 +326,18 @@
   })();
   </script>
   <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "625eb2a5d66449c9a173d646b114e1d9"}'></script><!-- End Cloudflare Web Analytics -->
+<script>
+ document.addEventListener("DOMContentLoaded",function(){
+   const tags = new URLSearchParams(location.search);
+   const channel = tags.get("utm_medium");
+   const campaign = tags.get("utm_campaign");
+   if (tags.get("utm_source")!=="riftphase" || campaign!=="qg_pr" || !["partner","community","guide","demo"].includes(channel)) return;
+   document.querySelectorAll('a[href^="https://mcpize.com/mcp/querygate"]').forEach(function(a){
+     const dest=new URL(a.href);
+     dest.search=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel}).toString();
+     a.href=dest.toString();
+   });
+ });
+</script>
 </body>
 </html>

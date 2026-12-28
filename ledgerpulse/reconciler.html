@@ -70,13 +70,14 @@
     <section class="tool-box">
       <h2 style="margin-top:0;">1. Upload or Paste Stripe Balance Transactions CSV</h2>
       <p style="color:var(--muted);font-size:0.92rem;">In Stripe Dashboard go to <strong>Balances &rarr; All activity &rarr; Export (CSV)</strong> (include <em>Amount</em>, <em>Fee</em>, <em>Net</em>, <em>Type</em>, <em>Currency</em>, and optional <em>id</em> / <em>Automatic Payout ID</em>).</p>
+      <p><strong>Try it without a file.</strong> Find out why $10,000 in sample charges became a $9,165.40 payout. See what accounts for the $834.60 difference.</p>
       <div class="controls">
         <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Upload Stripe Balance Transactions CSV" />
-        <button type="button" class="btn" id="loadSampleBtn">Load Sample Mismatch Payout</button>
+        <button type="button" class="btn" id="loadSampleBtn">Try the $10,000 example</button>
         <button type="button" class="btn btn-secondary" id="reconcileBtn">Reconcile CSV</button>
         <button type="button" class="btn btn-secondary" id="clearBtn">Clear</button>
       </div>
-      <textarea id="csvInput" aria-label="Stripe CSV input" placeholder="Paste Stripe Balance Transactions CSV rows here (or click 'Load Sample Mismatch Payout')..."></textarea>
+      <textarea id="csvInput" aria-label="Stripe CSV input" placeholder="Paste Stripe Balance Transactions CSV rows here (or click 'Try the $10,000 example')..."></textarea>
       <div class="controls">
         <span id="payoutFilterWrap" class="hidden">
           <label for="payoutSelect"><strong>Filter Payout Batch:</strong></label>
@@ -126,6 +127,12 @@
         <button type="button" class="btn" id="downloadCsvBtn">Download Journal CSV</button>
         <a class="btn btn-secondary" href="stripe-quickbooks-desktop-iif-payout-export.html">QBO / QBD (.iif) / Xero Import Guide</a>
       </div>
+      <aside style="margin:1.4rem 0;padding:1rem 1.25rem;border:1px solid var(--border);border-radius:14px;background:rgba(75,141,255,.065)">
+        <h3>Reconciling more than one payout?</h3>
+        <p>Keep using this free tool for individual CSVs. If you repeat this check every month, try LedgerPulse in an MCP client with sample data first. The hosted plan includes 10 calls a month free. Pro covers 1,500 calls for $15 a month.</p>
+        <a class="btn" data-rp-plan href="https://mcpize.com/mcp/ledgerpulse?utm_source=riftphase&amp;utm_medium=demo&amp;utm_campaign=lp_close">Compare hosted plans on MCPize →</a>
+        <p style="margin-bottom:0;font-size:.9rem">Opening plans does not transfer your CSV or start a subscription.</p>
+      </aside>
       <p class="notice" style="margin-bottom:0;">
         <strong>Verification &amp; Accounting Notice:</strong> Balanced Debits = Credits checks only mathematical equality across the rows you supplied. It does <em>not</em> verify bank-statement receipt, revenue recognition timing, tax compliance, or chart-of-accounts mapping, and CSV export is blocked if an explicit CSV <code>payout</code> row disagrees with calculated net activity.
       </p>
@@ -602,5 +609,18 @@
     });
   })();
   </script>
+<script>
+ document.addEventListener("DOMContentLoaded",function(){
+   const tags = new URLSearchParams(location.search);
+   const channel = tags.get("utm_medium");
+   const campaign = tags.get("utm_campaign");
+   if (tags.get("utm_source")!=="riftphase" || campaign!=="lp_close" || !["partner","community","guide","demo"].includes(channel)) return;
+   document.querySelectorAll('a[href^="https://mcpize.com/mcp/ledgerpulse"]').forEach(function(a){
+     const dest=new URL(a.href);
+     dest.search=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel}).toString();
+     a.href=dest.toString();
+   });
+ });
+</script>
 </body>
 </html>
