@@ -334,7 +334,11 @@
    if (tags.get("utm_source")!=="riftphase" || campaign!=="qg_pr" || !["partner","community","guide","demo"].includes(channel)) return;
    document.querySelectorAll('a[href^="https://mcpize.com/mcp/querygate"]').forEach(function(a){
      const dest=new URL(a.href);
-     dest.search=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel}).toString();
+     const params=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel});
+     const guide=tags.get("utm_content");
+     const publishedGuides=["access-exclusive-table-rewrite-ci", "github-actions-ci", "pg16-lock-rewrite-benchmark", "postgres-check-constraint-not-valid", "postgres-concurrent-index-transaction", "postgres-migration-waiting", "postgresql-alter-column-type-rewrite-locks", "postgresql-drop-index-explain-plan-regression-ci", "querygate-vs-static-sql-linters", "supabase-prisma-drizzle-migration-ci-safety"];
+     if(channel==="guide" && publishedGuides.includes(guide)) params.set("utm_content",guide);
+     dest.search=params.toString();
      a.href=dest.toString();
    });
  });

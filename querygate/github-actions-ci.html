@@ -30,10 +30,10 @@
     <p class="sub">Zero production database credentials required. Works out of the box in keyless static DDL preview mode, and unlocks empirical <code>pg_locks</code>, <code>relfilenode</code> rewrite, and <code>EXPLAIN</code> diffs with a free <code>MCPIZE_API_KEY</code>.</p>
 
     <p>
-      <a class="btn" href="checker.html">Try Static Browser Preview (No Login)</a>
+      <a class="btn" href="checker.html?utm_source=riftphase&amp;utm_medium=guide&amp;utm_campaign=qg_pr&amp;utm_content=github-actions-ci">Try Static Browser Preview (No Login)</a>
       <a class="btn btn-secondary" data-track-upgrade="gh_action_marketplace" href="https://github.com/marketplace/actions/querygate-postgresql-pr-guard">Install from GitHub Marketplace</a>
       <a class="btn btn-secondary" href="https://github.com/acriftphase/querygate-action?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_repo">View Action on GitHub (v0.2.3)</a>
-      <a class="btn btn-secondary" data-track-upgrade="gh_action_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_key">Get Free API Key (20 calls/mo)</a>
+      <a class="btn btn-secondary" data-track-upgrade="gh_action_mcpize" href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_key&amp;utm_content=github-actions-ci">Get Free API Key (20 calls/mo)</a>
     </p>
 
     <h2>Standard Multi-Framework Workflow (<code>.github/workflows/querygate.yml</code>)</h2>
@@ -72,7 +72,7 @@ jobs:
     <ul>
       <li><strong>Minimum Permissions:</strong> <code>contents: read</code> (plus <code>pull-requests: write</code> if PR comments are enabled). Untrusted fork PRs without <code>MCPIZE_API_KEY</code> skip gracefully (<code>verdict=SKIPPED</code>).</li>
       <li><strong>Keyless Static Preview:</strong> <code>$0/month</code> — unlimited local static DDL lock/rewrite preview when <code>api-key</code> is omitted.</li>
-      <li><strong>Free Sandbox Tier:</strong> <code>$0/month</code> — 20 empirical PostgreSQL sandbox calls/mo via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_free">MCPize</a>.</li>
+      <li><strong>Free Sandbox Tier:</strong> <code>$0/month</code> — 20 empirical PostgreSQL sandbox calls/mo via <a href="https://mcpize.com/mcp/querygate?utm_source=alphalab_docs&amp;utm_medium=organic&amp;utm_campaign=gh_action_free&amp;utm_content=github-actions-ci">MCPize</a>.</li>
       <li><strong>Pro:</strong> <code>$15/month</code> — 2,500 calls/mo across private repo PRs &amp; AI coding agents.</li>
       <li><strong>Team:</strong> <code>$49/month</code> — 10,000 calls/mo.</li>
     </ul>

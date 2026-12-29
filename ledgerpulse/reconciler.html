@@ -617,7 +617,11 @@
    if (tags.get("utm_source")!=="riftphase" || campaign!=="lp_close" || !["partner","community","guide","demo"].includes(channel)) return;
    document.querySelectorAll('a[href^="https://mcpize.com/mcp/ledgerpulse"]').forEach(function(a){
      const dest=new URL(a.href);
-     dest.search=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel}).toString();
+     const params=new URLSearchParams({utm_source:"riftphase",utm_campaign:campaign,utm_medium:channel});
+     const guide=tags.get("utm_content");
+     const publishedGuides=["find-charges-in-stripe-payout", "ledgerpulse-vs-spreadsheet-reconciliation", "manual-stripe-payout-reconciliation", "stripe-negative-payout-adjustments", "stripe-no-such-payout", "stripe-payout-doesnt-match-quickbooks", "stripe-payout-reconciliation-dispute-fees-month-end", "stripe-quickbooks-desktop-iif-payout-export", "stripe-reconciliation-app", "synder-a2x-alternative-stripe-journal-csv"];
+     if(channel==="guide" && publishedGuides.includes(guide)) params.set("utm_content",guide);
+     dest.search=params.toString();
      a.href=dest.toString();
    });
  });
