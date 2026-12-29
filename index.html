@@ -69,13 +69,70 @@
       </section>
     </div>
 
-    <section class="card"><h2>Practical guides</h2><ul><li><a href="https://acriftphase.github.io/alphalab-docs/guides/takeout-multiple-zip-files.html">Which Google Takeout ZIP contains my Gmail messages?</a></li>
-<li><a href="https://acriftphase.github.io/alphalab-docs/guides/apple-mail-signature-missing.html">Why is a signature missing from the Apple Mail menu on Mac?</a></li>
-<li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-replaced-image-old-version.html">Why does Shopify still show an old image after replacement?</a></li>
-<li><a href="https://acriftphase.github.io/alphalab-docs/guides/freshdesk-csv-missing-replies.html">Why are replies missing from my Freshdesk ticket CSV?</a></li>
-<li><a href="https://acriftphase.github.io/alphalab-docs/guides/manual-stripe-payout-reconciliation.html">Which payments made up my manual Stripe payout?</a></li>
-<li><a href="https://acriftphase.github.io/alphalab-docs/guides/postgres-concurrent-index-transaction.html">Why does CREATE INDEX CONCURRENTLY fail in a migration?</a></li>
-</ul><p><a href="https://acriftphase.github.io/">Browse software guides by task</a></p></section>
+    <h2>Practical guides</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+      <section class="card"><h3>PostgreSQL migrations</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/postgres-concurrent-index-transaction.html">Why does CREATE INDEX CONCURRENTLY fail in a migration?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/postgres-migration-waiting.html">Why is my PostgreSQL migration waiting before it starts?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/postgres-check-constraint-not-valid.html">How to add a PostgreSQL CHECK constraint with NOT VALID</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/access-exclusive-table-rewrite-ci.html">Catch PostgreSQL ACCESS EXCLUSIVE + Table Rewrite Combos in CI — QueryGate</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/github-actions-ci.html">QueryGate GitHub Actions CI PR Guard — Supabase, Prisma, Drizzle &amp; Postgres</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/pg16-lock-rewrite-benchmark.html">Automated PostgreSQL Migration Regression Detection in CI: Sandbox Execution vs Static Linters</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-alter-column-type-rewrite-locks.html">Automating PostgreSQL Plan Regression &amp; Rewrite Lock Detection in CI — QueryGate</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/postgresql-drop-index-explain-plan-regression-ci.html">Detect Silent PostgreSQL Query Plan Regressions After DROP INDEX in CI/CD</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/querygate-vs-static-sql-linters.html">Automated CI Regression Detection: QueryGate vs Squawk (2.75.0) &amp; MigrationPilot (1.6.4)</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/querygate/supabase-prisma-drizzle-migration-ci-safety.html">Catch Blocking PostgreSQL Locks in Supabase, Prisma &amp; Drizzle Migrations (GitHub Actions)</a></li>
+        </ul>
+      </section>
+      <section class="card"><h3>Stripe payouts</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/manual-stripe-payout-reconciliation.html">Which payments made up my manual Stripe payout?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/stripe-no-such-payout.html">Why does Stripe say “No such payout”?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/stripe-negative-payout-adjustments.html">How to find a double-counted refund in a Stripe payout</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/find-charges-in-stripe-payout.html">Which charges are in a Stripe payout?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/ledgerpulse-vs-spreadsheet-reconciliation.html">LedgerPulse vs Manual Spreadsheets &amp; Float Math — Comparison</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-payout-doesnt-match-quickbooks.html">Why Your Stripe Payout Doesn&#x27;t Match QuickBooks (Exact Month-End Fix) — LedgerPulse</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-payout-reconciliation-dispute-fees-month-end.html">Why AI Agents &amp; Spreadsheets Break on Stripe Dispute Fees and Month-End Cutoffs</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-quickbooks-desktop-iif-payout-export.html">Convert Stripe Payouts to Balanced QuickBooks Desktop (.iif), QBO &amp; Xero Journals</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/stripe-reconciliation-app.html">LedgerPulse for Stripe — Payout Reconciliation &amp; QBO/Xero/IIF Export</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/ledgerpulse/synder-a2x-alternative-stripe-journal-csv.html">LedgerPulse vs Heavy Accounting Sync Tools (Synder, A2X) — Flat-Rate Stripe Clearing</a></li>
+        </ul>
+      </section>
+      <section class="card"><h3>Email archives</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/takeout-multiple-zip-files.html">Which Google Takeout ZIP contains my Gmail messages?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/open-mbox-windows.html">How to open an MBOX file on Windows without importing it</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/google-takeout-gmail-labels.html">Where are my Gmail labels in a Google Takeout export?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/verify-email-backup.html">How to check a Gmail backup before closing the account</a></li>
+        </ul>
+      </section>
+      <section class="card"><h3>Mac mail</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/apple-mail-signature-missing.html">Why is a signature missing from the Apple Mail menu on Mac?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/mac-missing-mail-other-device.html">Why did an email moved on my Mac disappear from my phone?</a></li>
+          <li><a href="https://acriftphase.github.io/MailRally/wrong-from-address-mac.html">How to stop replying from the wrong email address on Mac</a></li>
+          <li><a href="https://acriftphase.github.io/MailRally/shared-mailbox-mac.html">Microsoft 365 shared mailbox on Mac · Setup, sync and replies</a></li>
+        </ul>
+      </section>
+      <section class="card"><h3>Shopify files</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-replaced-image-old-version.html">Why does Shopify still show an old image after replacement?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-missing-alt-text.html">How to find missing Shopify alt text and check the storefront</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-files-folders.html">How to organize Shopify Files into folders without breaking links</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-unused-images.html">How to review apparently unused Shopify images before cleanup</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/shopify-photo-tags.html">How to tag Shopify product photos for more than one campaign</a></li>
+        </ul>
+      </section>
+      <section class="card"><h3>Freshdesk exports</h3>
+        <ul>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/freshdesk-csv-missing-replies.html">Why are replies missing from my Freshdesk ticket CSV?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/freshdesk-attachment-audit.html">Which Freshdesk attachments will still open offline?</a></li>
+          <li><a href="https://acriftphase.github.io/alphalab-docs/guides/freshdesk-ticket-counts.html">Why does a Freshdesk export have fewer tickets than expected?</a></li>
+        </ul>
+      </section>
+    </div>
+    <p><a href="https://acriftphase.github.io/">Browse software guides by task</a></p>
     <!-- rp-start --><p><a href="https://acriftphase.github.io/alphalab-docs/guides/">Search all product guides →</a></p><!-- rp-end --><footer>
       <p>AlphaLab operates as a commercial software division of Rift Phase (New Jersey, USA). Read <a href="legal/index.html">Terms, Privacy &amp; Product Disclaimers</a> before production use.</p>
     </footer>
